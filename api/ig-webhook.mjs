@@ -12,6 +12,7 @@
 //   IG_API_VER        (isteğe bağlı) varsayılan v23.0
 //   IG_API_HOST       (isteğe bağlı) graph.facebook.com | graph.instagram.com; boşsa token türünden seçilir
 import crypto from 'node:crypto';
+import { tetikle } from './_lib/analiz.mjs';
 
 const VER = () => process.env.IG_API_VER || 'v23.0';
 // Birleşik giriş (sistem kullanıcısı, EAA… ile başlar) graph.facebook.com'u; Instagram girişi (IGAA…) graph.instagram.com'u kullanır.
@@ -81,7 +82,8 @@ export async function yorumIsle(v, env = process.env) {
   try { await ig(`${yorumId}/replies`, { message: YORUM_CEVAPLARI[Math.floor(Math.random() * YORUM_CEVAPLARI.length)] }); sonuc.push('yorum cevabı ✅'); }
   catch (e) { sonuc.push(`yorum cevabı ❌ ${e.message}`); }
 
-  await telegram(`🆕 ANALİZ talebi\n👤 @${kim || '?'}\n💬 "${metin.slice(0, 200)}"\n🎬 medya: ${medya || '?'}\n${sonuc.join(' · ')}\n\nWhatsApp'tan yazınca sıraya al: /sira`);
+  await telegram(`🆕 ANALİZ talebi\n👤 @${kim || '?'}\n💬 "${metin.slice(0, 200)}"\n🎬 medya: ${medya || '?'}\n${sonuc.join(' · ')}\n\n⏳ Otomatik analiz hazırlanıyor (~30 sn).`);
+  if (kim && env.ANALIZ_OTOMATIK !== '0') await tetikle({ kullanici: kim }, env);
   return sonuc.join(' · ');
 }
 
