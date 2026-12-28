@@ -30,6 +30,8 @@ Instagram'ını, Google'daki görünümünü ve web siteni 21 maddede inceleyip 
 👉 Sıranı almak için WhatsApp'tan yaz (hazır mesajdaki boşlukları doldurman yeterli):
 ${WA}
 
+Bilgilerini göndermesen de Instagram hesabından başlıyoruz; işletme adı ve siten gelirse raporu Google ve web sitesiyle tamamlarız.
+
 Neye baktığımızı merak edersen: ${SAYFA}`;
 
 const YORUM_CEVAPLARI = ['DM\'ine gönderdik 📩', 'Mesaj kutuna baktın mı? Analiz bağlantın orada 📩', 'Gönderdik! WhatsApp\'tan yazman yeterli 🙌'];
