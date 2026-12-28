@@ -301,6 +301,7 @@ export function Iletisim({ baslik = 'Projenizi konuşalım.', varsayilanHizmet, 
           <p className="text-paper/60 text-[17px] leading-relaxed max-w-md">Ücretsiz ön görüşmede hedefinizi dinliyor, size uygun yolu ve yazılı teklifi iletiyoruz.</p>
           <div className="mt-10 space-y-4">
             <a href={`mailto:${SITE.eposta}`} className="group flex items-center gap-4 text-[18px] md:text-[20px] break-all"><span className="grid place-items-center w-11 h-11 rounded-full border border-paper/15 group-hover:bg-accent group-hover:text-ink group-hover:border-accent transition-colors"><Ok /></span>{SITE.eposta}</a>
+            <a href={SITE.whatsapp} target="_blank" rel="noopener" className="group flex items-center gap-4 text-[18px] md:text-[20px]"><span className="grid place-items-center w-11 h-11 rounded-full border border-paper/15 group-hover:bg-accent group-hover:text-ink group-hover:border-accent transition-colors"><Ok /></span>WhatsApp · {SITE.telefon}</a>
             <a href={SITE.sosyal.instagram} target="_blank" rel="noopener" className="group flex items-center gap-4 text-[18px] md:text-[20px]"><span className="grid place-items-center w-11 h-11 rounded-full border border-paper/15 group-hover:bg-accent group-hover:text-ink group-hover:border-accent transition-colors"><Ok /></span>@dkdijitalmedia</a>
           </div>
         </div>

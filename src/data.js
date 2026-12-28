@@ -2,8 +2,13 @@
 export const SITE = {
   ad: 'DK Dijital Media',
   url: 'https://www.dkdijitalmedia.com',
-  slogan: 'Sektör fark etmez, akış durur.',
+  slogan: 'Bakılan değil, akılda kalan.',
   eposta: 'info@dkdijitalmedia.com',
+  telefon: '+90 552 409 75 29',
+  telefonHref: 'tel:+905524097529',
+  whatsapp: 'https://wa.me/905524097529',
+  bolgeler: ['İstanbul', 'Kocaeli'],
+  gscDogrulama: '',
   kurucu: 'Doğukan Kaygusuz',
   kurucular: [
     { ad: 'Doğukan Kaygusuz', unvan: 'Kurucu Ortak', odak: 'Strateji · Reklam · Teknoloji', foto: '/img/kurucu-dogukan.webp', renk: '#FF5E33', koyu: true },
@@ -244,9 +249,53 @@ export const SSS = [
   ['Fiyatlarınız nasıl belirleniyor?', 'Fiyat; hizmetin kapsamına, aylık içerik sayısına ve reklam bütçesine göre değişir. Ön görüşmeden sonra kapsamı ve fiyatı yazılı teklif olarak iletiriz.'],
   ['Hangi sektörlerle çalışıyorsunuz?', 'Sektör fark etmez. Yemek uygulamasından güzellik merkezine, el yapımı deri ürünlerden otomotive kadar farklı alanlarda iş ürettik. Her sektörde aynı soruyu soruyoruz: bu markanın müşterisi akışta neyi görünce durur?'],
   ['Çekim de yapıyor musunuz?', 'Evet. İşletmenizde Reels, ürün, mekân ve röportaj çekimlerini planlıyor, çekiyor ve kurguluyoruz. İsterseniz kendi çektiğiniz ham görüntülerden de kurgu yapabiliriz.'],
-  ['Sadece belirli bir şehirde mi çalışıyorsunuz?', 'Hayır. Strateji, reklam ve kurgu işlerini uzaktan yürütüyoruz; Türkiye’nin her yerinden markalarla çalışabiliriz. Çekim gereken işlerde tarihi ve yeri birlikte planlarız.'],
+  ['Hangi şehirlerde hizmet veriyorsunuz?', 'Öncelikli bölgemiz İstanbul ve Kocaeli; bu iki ilde tanışma toplantısı ve çekim için işletmenize geliyoruz. Strateji, reklam ve kurgu işlerini uzaktan yürüttüğümüz için Türkiye’nin her yerinden markalarla da çalışıyoruz.'],
   ['Reklam hesapları kimin adına açılıyor?', 'Reklam hesapları, sayfalar ve web sitesi her zaman sizin adınıza kalır. Biz yalnızca iş ortağı erişimiyle yönetiriz; çalışma bittiğinde erişimi kaldırmanız yeterlidir.'],
   ['Sonuçları nasıl takip edeceğim?', 'Her ay erişim, etkileşim, reklam harcaması ve sonuç başı maliyeti içeren bir rapor gönderiyoruz. Rapor, gelecek ay neyi değiştireceğimizi de içerir.'],
   ['Yapay zeka otomasyonu işletmeme ne kazandırır?', 'Tekrar eden mesaj, randevu ve raporlama işlerini otomatiğe bağlayarak ekibinizin zamanını geri kazandırır. Müşteriye giden ya da para harcayan işlemler insan onayıyla çalışacak şekilde kurulur.'],
   ['Bir web sitesi ne kadar sürede hazır olur?', 'Kapsama bağlıdır; tek sayfalık bir tanıtım sitesi genellikle birkaç gün, çok sayfalı kurumsal bir site birkaç hafta sürer. Takvimi teklifte netleştiririz.'],
+];
+
+// Yerel SEO: öncelikli şehir sayfaları (/istanbul-sosyal-medya-ajansi/ vb.)
+export const SEHIRLER = [
+  {
+    slug: 'istanbul-sosyal-medya-ajansi',
+    il: 'İstanbul',
+    seoBaslik: 'İstanbul Sosyal Medya Ajansı | Reklam, Reels ve Web | DK Dijital Media',
+    seoAciklama: 'İstanbul’da işletmeler için sosyal medya yönetimi, Meta ve Google reklamları, Reels çekim ve kurgu, web tasarım ve yapay zeka otomasyonları. Ücretsiz ön görüşme.',
+    baslik: 'İstanbul sosyal medya ve reklam ajansı',
+    giris: 'İstanbul’da her sokakta bir rakip var ve hepsi aynı akışta yer kapmaya çalışıyor. Markanızı o akışta durduran içeriği üretiyor, reklam bütçenizi ölçülebilir müşteriye çeviriyor ve Google’da aranınca bulunmanızı sağlıyoruz.',
+    ilceler: ['Kadıköy', 'Beşiktaş', 'Şişli', 'Üsküdar', 'Ataşehir', 'Maltepe', 'Kartal', 'Pendik', 'Tuzla', 'Bakırköy', 'Beylikdüzü', 'Sarıyer'],
+    neden: [
+      ['Yerinde çekim', 'Reels, ürün, mekân ve röportaj çekimi için İstanbul’un iki yakasında işletmenize geliyoruz; çekim, kurgu ve paylaşım tek ekipte.'],
+      ['Semte göre hedefleme', 'Meta ve Google reklamlarını işletmenizin çevresindeki semtlere ve doğru yaş grubuna göre kuruyor, bütçeyi uzağa harcatmıyoruz.'],
+      ['Google Haritalar görünürlüğü', '“Yakınımdaki …” aramalarında çıkmanız için Google İşletme Profili, yorum akışı ve yerel SEO düzenini kuruyoruz.'],
+      ['Hızlı dönüş', 'Kampanya, açılış ya da özel gün içerikleri için aynı hafta içinde çekim ve yayın planı çıkarıyoruz.'],
+    ],
+    sss: [
+      ['İstanbul’da yüz yüze görüşme yapıyor musunuz?', 'Evet. Ücretsiz ön görüşmeyi işletmenizde, ortak bir noktada ya da çevrim içi yapabiliriz.'],
+      ['İstanbul’da sosyal medya yönetimi fiyatları nasıl belirleniyor?', 'Aylık içerik sayısına, çekim ihtiyacına ve reklam bütçesine göre değişir. Ön görüşmeden sonra kapsamı ve fiyatı yazılı teklif olarak iletiyoruz.'],
+      ['Hangi sektörlerle çalışıyorsunuz?', 'Restoran ve kafe, güzellik ve sağlık merkezleri, otel, e-ticaret ve hizmet işletmeleri başta olmak üzere sektör fark etmeksizin çalışıyoruz.'],
+    ],
+  },
+  {
+    slug: 'kocaeli-sosyal-medya-ajansi',
+    il: 'Kocaeli',
+    seoBaslik: 'Kocaeli Sosyal Medya Ajansı | İzmit, Gebze Reklam ve Web | DK Dijital Media',
+    seoAciklama: 'Kocaeli, İzmit ve Gebze’de işletmeler için sosyal medya yönetimi, Meta ve Google reklamları, Reels çekim ve kurgu, web tasarım ve yapay zeka otomasyonları.',
+    baslik: 'Kocaeli sosyal medya ve reklam ajansı',
+    giris: 'Kocaeli’de işletmeler büyüyor ama dijitalde çoğu hâlâ görünmüyor. İzmit’ten Gebze’ye, Kartepe’den Darıca’ya markanızı akışta öne çıkaran içeriği üretiyor, reklamlarınızı yakın çevrenizdeki müşteriye ulaştırıyoruz.',
+    ilceler: ['İzmit', 'Gebze', 'Darıca', 'Çayırova', 'Dilovası', 'Körfez', 'Derince', 'Kartepe', 'Başiskele', 'Gölcük', 'Karamürsel', 'Kandıra'],
+    neden: [
+      ['Yerinde çekim', 'Reels, ürün, mekân ve tanıtım çekimleri için Kocaeli’nin tüm ilçelerinde işletmenize geliyoruz.'],
+      ['Yerel reklam hedefleme', 'Meta ve Google reklamlarını ilçenize ve çevre ilçelere göre kurarak bütçenizi gerçekten gelebilecek müşteriye harcıyoruz.'],
+      ['Google Haritalar görünürlüğü', '“İzmit’te …”, “Gebze’de …” gibi aramalarda çıkmanız için Google İşletme Profili ve yerel SEO düzenini kuruyoruz.'],
+      ['Sanayi ve B2B markalar', 'Kocaeli’nin üretim ve hizmet firmaları için LinkedIn, kurumsal web sitesi ve tanıtım filmi hazırlıyoruz.'],
+    ],
+    sss: [
+      ['Kocaeli’de yüz yüze görüşme yapıyor musunuz?', 'Evet. Ücretsiz ön görüşmeyi işletmenizde ya da çevrim içi yapabiliriz.'],
+      ['Kocaeli’de sosyal medya yönetimi fiyatları nasıl belirleniyor?', 'Aylık içerik sayısına, çekim ihtiyacına ve reklam bütçesine göre değişir. Ön görüşmeden sonra yazılı teklif iletiyoruz.'],
+      ['Kurumsal firmalarla da çalışıyor musunuz?', 'Evet. Üretim ve sanayi firmaları için kurumsal web sitesi, LinkedIn içerikleri ve tanıtım filmi hazırlıyoruz.'],
+    ],
+  },
 ];

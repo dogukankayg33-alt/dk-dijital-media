@@ -1,11 +1,12 @@
 import React, { useRef } from 'react';
 import { MotionConfig, motion, useScroll, useTransform } from 'framer-motion';
-import { HIZMETLER, SSS, SITE, VAKALAR } from './data.js';
+import { HIZMETLER, SSS, SITE, VAKALAR, SEHIRLER } from './data.js';
 import { Nav, Footer } from './components/Kabuk.jsx';
 import Hero from './components/Hero.jsx';
 import { Bant, Hizmetler, Manifesto, Isler, Surec, Sss, Iletisim, Kap } from './components/Bolumler.jsx';
 import { Reveal, SplitWords, Etiket, Buton, DonguVideo, Ok, EASE } from './components/ui.jsx';
 import { MaskeDur, Vakalar, PostDuvari, DevSatirlar, Cagri, Imlec, VakaKart, Kareler } from './components/Ekstra.jsx';
+import { BlogListe, BlogYazi } from './components/Blog.jsx';
 import { Aurora, SektorCarki, Sayilar, Cekim, ReelsHalka, Kurucular } from './components/Yeni.jsx';
 
 function Ilerleme() {
@@ -123,6 +124,60 @@ function HizmetSayfasi({ slug }) {
   </>);
 }
 
+function SehirSayfasi({ slug }) {
+  const c = SEHIRLER.find(x => x.slug === slug);
+  const diger = SEHIRLER.filter(x => x.slug !== slug);
+  return (<>
+    <section className="relative pt-36 md:pt-44 pb-16 md:pb-24">
+      <Kap>
+        <Kirinti yol={[['Ana sayfa', '/'], [c.il + ' sosyal medya ajansı']]} />
+        <p className="mt-10 font-mono text-[13px] tracking-[0.18em] text-accent">{c.il.toLocaleUpperCase('tr-TR')} · YEREL HİZMET</p>
+        <h1 className="mt-4 font-display uppercase text-[clamp(32px,6vw,96px)] leading-[0.9] tracking-[-0.01em] max-w-5xl"><SplitWords text={c.baslik} vurgu={[0]} /></h1>
+        <Reveal className="mt-8 text-[18px] md:text-[20px] text-paper/70 leading-relaxed max-w-3xl" delay={0.2}>{c.giris}</Reveal>
+        <Reveal className="mt-10 flex flex-wrap gap-3" delay={0.3}>
+          <Buton href="#iletisim">Ücretsiz ön görüşme</Buton>
+          <Buton href={SITE.whatsapp} tur="cizgi">WhatsApp’tan yazın</Buton>
+        </Reveal>
+      </Kap>
+    </section>
+    <section className="py-20 md:py-28 border-t border-paper/10" aria-labelledby="neden-baslik">
+      <Kap className="grid md:grid-cols-12 gap-10">
+        <div className="md:col-span-4">
+          <Etiket>{c.il}</Etiket>
+          <h2 id="neden-baslik" className="mt-5 font-display uppercase text-[clamp(32px,4.6vw,64px)] leading-[0.92]">{c.il}’de neler yapıyoruz?</h2>
+        </div>
+        <ol className="md:col-span-8">
+          {c.neden.map(([b, m], i) => (
+            <Reveal as="li" key={b} delay={i * 0.04} className="grid grid-cols-12 gap-4 py-7 border-b border-paper/10 first:border-t">
+              <span className="col-span-2 font-mono text-[13px] text-accent pt-1.5">{String(i + 1).padStart(2, '0')}</span>
+              <div className="col-span-10"><h3 className="font-display uppercase text-[24px] md:text-[30px] leading-none">{b}</h3><p className="mt-3 text-paper/65 leading-relaxed">{m}</p></div>
+            </Reveal>
+          ))}
+        </ol>
+      </Kap>
+    </section>
+    <section className="pb-20 md:pb-28" aria-labelledby="sehir-hizmet-baslik">
+      <Kap>
+        <h2 id="sehir-hizmet-baslik" className="font-display uppercase text-[clamp(28px,3.6vw,48px)] leading-[0.95]">{c.il}’deki işletmeler için hizmetler</h2>
+        <ul className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {HIZMETLER.map(h => (
+            <li key={h.slug}><a href={`/hizmetler/${h.slug}/`} className="group block rounded-2xl border border-paper/10 px-6 py-6 hover:border-accent transition-colors h-full">
+              <span className="flex items-center justify-between gap-3 font-semibold text-[18px]">{c.il} {h.ad.toLocaleLowerCase('tr-TR')}<Ok className="w-4 h-4 text-paper/55 group-hover:text-accent group-hover:rotate-45 transition-all" /></span>
+              <span className="mt-2 block text-paper/60 text-[15px] leading-relaxed">{h.kisa}</span></a></li>
+          ))}
+        </ul>
+        <h2 className="mt-16 font-mono text-[12px] tracking-[0.18em] uppercase text-paper/55">Hizmet verdiğimiz ilçeler</h2>
+        <p className="mt-4 flex flex-wrap gap-2">{c.ilceler.map(t => <span key={t} className="rounded-full border border-paper/15 px-4 py-2 text-[14px] text-paper/75">{t}</span>)}<span className="rounded-full border border-paper/15 px-4 py-2 text-[14px] text-paper/50">ve tüm {c.il}</span></p>
+      </Kap>
+    </section>
+    <Isler />
+    <Surec />
+    <Sss liste={c.sss} />
+    <Iletisim baslik={`${c.il}’de markanızı konuşalım.`} />
+    <section className="pb-24"><Kap>{diger.map(d => <a key={d.slug} href={`/${d.slug}/`} className="inline-flex items-center gap-3 text-paper/70 hover:text-accent">{d.il} sosyal medya ajansı <Ok className="w-4 h-4" /></a>)}</Kap></section>
+  </>);
+}
+
 function HizmetlerSayfasi() {
   return (<>
     <section className="pt-36 md:pt-44">
@@ -185,6 +240,9 @@ export default function App({ sayfa }) {
   let ic;
   if (sayfa.tip === 'ana') ic = <AnaSayfa />;
   else if (sayfa.tip === 'hizmet') ic = <HizmetSayfasi slug={sayfa.slug} />;
+  else if (sayfa.tip === 'blog') ic = <BlogListe />;
+  else if (sayfa.tip === 'yazi') ic = <BlogYazi slug={sayfa.slug} />;
+  else if (sayfa.tip === 'sehir') ic = <SehirSayfasi slug={sayfa.slug} />;
   else if (sayfa.tip === 'hizmetler') ic = <HizmetlerSayfasi />;
   else if (sayfa.tip === 'iletisim') ic = <IletisimSayfasi />;
   else if (sayfa.tip === 'kvkk') ic = <Kvkk />;

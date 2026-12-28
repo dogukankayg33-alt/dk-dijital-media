@@ -9,3 +9,4 @@ React 18 + Framer Motion + Tailwind 3 + Lenis. Her sayfa derlemede HTML'e çevri
 - Vitrin videoları: `public/work/*.mp4|webp` (540x960, sessiz, ~850 KB). Üretici: `dk-reels/arac/web-klip.html`
 - Form: Supabase `contacts` tablosuna REST ile yazar (eski siteyle aynı tablo).
 - npm paketleri yalnızca `--ignore-scripts` ile kurulur.
+- **Yayın:** GitHub `dogukankayg33-alt/dk-dijital-media` (main) → Vercel otomatik derler (`vercel.json`: `node build.mjs` → `dist`). Değişiklikten sonra: `git add -A && git commit -m "..." && git push`.

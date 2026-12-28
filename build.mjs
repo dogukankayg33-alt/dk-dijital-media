@@ -34,16 +34,19 @@ await esbuild.build({
   entryPoints: ['src/ssr.jsx'], bundle: true, platform: 'node', format: 'esm', outfile: '.ssr/ssr.mjs', jsx: 'automatic',
   absWorkingDir: KOK, define: { 'process.env.NODE_ENV': '"production"' }, packages: 'external',
 });
-const { render, SAYFALAR, SITE, HIZMETLER, SSS, ISLER } = await import(pathToFileURL(path.join(KOK, '.ssr/ssr.mjs')).href + '?t=' + Date.now());
+const { render, SAYFALAR, SITE, HIZMETLER, SSS, ISLER, SEHIRLER, YAZILAR } = await import(pathToFileURL(path.join(KOK, '.ssr/ssr.mjs')).href + '?t=' + Date.now());
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const jsonld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 
+const BOLGE = [{ '@type': 'City', name: 'İstanbul' }, { '@type': 'AdministrativeArea', name: 'Kocaeli' }, { '@type': 'Country', name: 'Türkiye' }];
 const ORG = {
   '@type': ['Organization', 'ProfessionalService'], '@id': SITE.url + '/#org', name: SITE.ad, url: SITE.url + '/',
   logo: SITE.url + '/img/dk-isaret-koyu.png', image: SITE.url + '/og.jpg', email: SITE.eposta, slogan: SITE.slogan,
   founder: SITE.kurucular.map(k => ({ '@type': 'Person', name: k.ad, jobTitle: k.unvan })),
-  areaServed: { '@type': 'Country', name: 'Türkiye' }, sameAs: Object.values(SITE.sosyal),
+  telephone: SITE.telefon, priceRange: '₺₺',
+  contactPoint: { '@type': 'ContactPoint', telephone: SITE.telefon, email: SITE.eposta, contactType: 'customer service', areaServed: 'TR', availableLanguage: 'Turkish' },
+  areaServed: BOLGE, sameAs: Object.values(SITE.sosyal),
   knowsAbout: ['Sosyal medya yönetimi', 'Meta reklamları', 'Google Ads', 'TikTok reklamları', 'Reels video prodüksiyon', 'Web tasarım', 'SEO', 'Yapay zeka otomasyonu'],
 };
 
@@ -56,11 +59,28 @@ function sablon(s, govde) {
   }
   if (s.tip === 'hizmet') {
     const h = HIZMETLER.find(x => x.slug === s.slug);
-    ld.push({ '@context': 'https://schema.org', '@type': 'Service', name: h.baslik, serviceType: h.ad, description: h.seoAciklama, provider: { '@id': SITE.url + '/#org' }, areaServed: 'TR', url });
+    ld.push({ '@context': 'https://schema.org', '@type': 'Service', name: h.baslik, serviceType: h.ad, description: h.seoAciklama, provider: { '@id': SITE.url + '/#org' }, areaServed: BOLGE, url });
     ld.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Ana sayfa', item: SITE.url + '/' },
       { '@type': 'ListItem', position: 2, name: 'Hizmetler', item: SITE.url + '/hizmetler/' },
       { '@type': 'ListItem', position: 3, name: h.ad, item: url }] });
+  }
+  if (s.tip === 'yazi') {
+    const y = YAZILAR.find(x => x.slug === s.slug);
+    ld.push({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: y.baslik, description: y.aciklama, datePublished: y.tarih, dateModified: y.tarih, inLanguage: 'tr-TR', mainEntityOfPage: url, image: SITE.url + '/og.jpg', author: { '@type': 'Organization', name: SITE.ad, url: SITE.url + '/' }, publisher: { '@id': SITE.url + '/#org' } });
+    ld.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Ana sayfa', item: SITE.url + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: SITE.url + '/blog/' },
+      { '@type': 'ListItem', position: 3, name: y.baslik, item: url }] });
+  }
+  if (s.tip === 'sehir') {
+    const c = SEHIRLER.find(x => x.slug === s.slug);
+    const alan = c.il === 'İstanbul' ? { '@type': 'City', name: 'İstanbul' } : { '@type': 'AdministrativeArea', name: 'Kocaeli' };
+    ld.push({ '@context': 'https://schema.org', '@type': 'Service', name: c.baslik, serviceType: 'Sosyal medya ve dijital reklam ajansı', description: c.seoAciklama, provider: { '@id': SITE.url + '/#org' }, areaServed: alan, url });
+    ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.sss.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+    ld.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Ana sayfa', item: SITE.url + '/' },
+      { '@type': 'ListItem', position: 2, name: c.il + ' sosyal medya ajansı', item: url }] });
   }
   if (s.tip === 'ana') {
     ld.push({ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Seçili işler', itemListElement: ISLER.map((is, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'VideoObject', name: `${is.ad} — ${is.tur}`, description: is.not, thumbnailUrl: `${SITE.url}/work/${is.k}.webp`, contentUrl: `${SITE.url}/work/${is.k}.mp4`, uploadDate: '2026-12-26' } })) });
@@ -73,10 +93,11 @@ function sablon(s, govde) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(s.baslik)}</title>
 <meta name="description" content="${esc(s.aciklama)}">
-<link rel="canonical" href="${url}">
+<link rel="canonical" href="${url}">${SITE.gscDogrulama ? `
+<meta name="google-site-verification" content="${esc(SITE.gscDogrulama)}">` : ''}
 ${s.tip === '404' ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
 <meta name="theme-color" content="#0B0D10">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${s.tip === 'yazi' ? 'article' : 'website'}">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:site_name" content="${SITE.ad}">
 <meta property="og:title" content="${esc(s.baslik)}">
