@@ -1,5 +1,5 @@
 // Instagram yorum otomasyonu: Reels'e "analiz" yazan kişiye yorum cevabı + DM (WhatsApp bağlantısı) + Telegram bildirimi.
-// Instagram API (Instagram ile giriş) · Standart Erişim · yalnızca @dkdijitalmedia hesabı.
+// Instagram API (Birleşik giriş, süresiz sistem kullanıcısı token'ı) · Standart Erişim · yalnızca @dkdijitalmedia hesabı.
 //
 // Vercel ortam değişkenleri (Vercel panelinden girilir, koda yazılmaz):
 //   IG_VERIFY_TOKEN   Meta webhook doğrulama dizesi (sizin belirlediğiniz rastgele bir metin)
@@ -10,10 +10,13 @@
 //   TG_CHAT_ID        Bildirimin gideceği Telegram sohbet kimliği
 //   IG_MEDIA_IDS      (isteğe bağlı) Yalnız bu gönderilerde çalış: virgülle ayrılmış medya kimlikleri
 //   IG_API_VER        (isteğe bağlı) varsayılan v23.0
+//   IG_API_HOST       (isteğe bağlı) graph.facebook.com | graph.instagram.com; boşsa token türünden seçilir
 import crypto from 'node:crypto';
 
 const VER = () => process.env.IG_API_VER || 'v23.0';
-const GRAPH = () => `https://graph.instagram.com/${VER()}`;
+// Birleşik giriş (sistem kullanıcısı, EAA… ile başlar) graph.facebook.com'u; Instagram girişi (IGAA…) graph.instagram.com'u kullanır.
+export const host = (tok = process.env.IG_ACCESS_TOKEN || '') => process.env.IG_API_HOST || (tok.startsWith('IG') ? 'graph.instagram.com' : 'graph.facebook.com');
+const GRAPH = () => `https://${host()}/${VER()}`;
 const ANAHTAR = /anal[iı]z/; // "analiz", "ANALİZ", "analız", "Analiz lütfen" …
 
 const WA = 'https://wa.me/905524097529?text=' + encodeURIComponent(
