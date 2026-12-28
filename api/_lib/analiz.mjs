@@ -54,7 +54,7 @@ export function instagramBulgulari(ig, simdi = Date.now()) {
   b.push([ig.website ? 'y' : 'k', ig.website ? `Profil bağlantısı var (${alan(ig.website) || ig.website}).` : 'Profilde web sitesi / WhatsApp bağlantısı yok.']);
   if (gecen === null) b.push(['k', 'Hiç gönderi yok.']);
   else b.push([gecen <= 7 ? 'y' : gecen <= 30 ? 'a' : 'k', `Son paylaşım ${gecen === 0 ? 'bugün' : gecen + ' gün önce'}; son 30 günde ${ay} gönderi.`]);
-  if (m.length) b.push([reels ? 'y' : 'a', reels ? `Son ${m.length} gönderinin ${reels}'i Reels, ${karusel}'i carousel.` : `Son ${m.length} gönderide Reels yok; keşfete en çok Reels çıkıyor.`]);
+  if (m.length) b.push([reels ? 'y' : 'a', reels ? `Son ${m.length} gönderi: ${reels} Reels, ${karusel} carousel, ${m.length - reels - karusel} tek görsel.` : `Son ${m.length} gönderide Reels yok; keşfete en çok Reels çıkıyor.`]);
   if (m.length) b.push([oran >= 1 ? 'y' : oran >= 0.3 ? 'a' : 'k', `Son ${m.length} gönderide ortanca ${sayi(begeni)} beğeni ve ${sayi(yorum)} yorum (${sayi(takipci)} takipçiye göre %${oran.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}).`]);
   const durum = b.some(x => x[0] === 'k') ? 'k' : b.some(x => x[0] === 'a') ? 'a' : 'y';
   return { durum, b, ozet: { ad: ig.name, kullanici: ig.username, takipci, gonderi: ig.media_count, site: ig.website, gecen, ay, reels } };
@@ -133,6 +133,8 @@ export function tutarlilikBulgulari(ig, s, kullanici, siteUrl) {
 // Önem sırası: listede önce gelen bulgu özete önce çıkar.
 const ONEM = [/açılamadı|açılmadı|hata kodu|bulunamadı/, /HTTPS/, /Mobil görünüm|Telefona uyumlu/, /WhatsApp|telefon/i, /Son paylaşım|Hiç gönderi/, /Mobil hız|İlk yanıt/, /ortanca/, /Reels/, /Profil bağlantısı|Profilde/, /Biyografi/, /okunamadı|izin/, /başlığı|açıklaması/, /geçici/, /Instagram bağlantısı|Instagram hesabınıza/, /schema/];
 const onem = t => { const i = ONEM.findIndex(re => re.test(t)); return i < 0 ? 99 : i; };
+const GUCLU_ONEM = [/Son paylaşım/, /ortanca/, /Reels/, /WhatsApp ile/, /Mobil hız/, /Instagram bağlantısı web/, /Site Instagram/, /Profil bağlantısı/, /başlığı ve açıklaması/, /Telefona uyumlu/, /HTTPS/];
+const gOnem = t => { const i = GUCLU_ONEM.findIndex(re => re.test(t)); return i < 0 ? 99 : i; };
 const SIRADAN = /^(Site açılıyor|Biyografi dolu)\./;
 
 // Eksik → öneri eşlemesi (ilk eşleşen kazanır)
@@ -163,7 +165,7 @@ export function analizUret({ kullanici, siteUrl, ig, site, hiz, simdi = Date.now
 
   const hepsi = bolumler.flatMap(x => x.b);
   const sirala = a => [...a].sort((x, y) => onem(x[1]) - onem(y[1]) || (x[0] === 'k' ? -1 : 0) - (y[0] === 'k' ? -1 : 0));
-  const guclu = sirala(hepsi.filter(x => x[0] === 'y' && !SIRADAN.test(x[1]))).map(x => x[1]).slice(0, 3);
+  const guclu = hepsi.filter(x => x[0] === 'y' && !SIRADAN.test(x[1])).sort((x, y) => gOnem(x[1]) - gOnem(y[1])).map(x => x[1]).slice(0, 3);
   const eksik = [...sirala(hepsi.filter(x => x[0] === 'k')), ...sirala(hepsi.filter(x => x[0] === 'a'))].map(x => x[1]);
   const oneri = [];
   for (const e of eksik) { const o = ONERILER.find(([re]) => re.test(e)); if (o && !oneri.includes(o[1])) oneri.push(o[1]); if (oneri.length === 3) break; }
