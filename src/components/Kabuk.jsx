@@ -84,7 +84,7 @@ export function Footer() {
           <p className="mt-4 max-w-sm text-paper/60 leading-relaxed">Sosyal medya, reklam, video, web ve yapay zeka otomasyonlarını tek çatı altında yöneten dijital medya ajansı.</p>
           <a href={`mailto:${SITE.eposta}`} className="mt-6 inline-block text-[18px] border-b border-accent pb-1 hover:text-accent transition-colors">{SITE.eposta}</a>
           <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[16px]"><a href={SITE.telefonHref} className="hover:text-accent transition-colors">{SITE.telefon}</a><a href={SITE.whatsapp} target="_blank" rel="noopener" className="hover:text-accent transition-colors">WhatsApp</a></p>
-          <p className="mt-4 text-paper/55 text-[15px]">Hizmet bölgesi: <a href="/istanbul-sosyal-medya-ajansi/" className="underline decoration-paper/25 hover:text-paper">İstanbul</a> · <a href="/kocaeli-sosyal-medya-ajansi/" className="underline decoration-paper/25 hover:text-paper">Kocaeli</a> · Türkiye geneli uzaktan</p>
+          <p className="mt-4 text-paper/55 text-[15px]"><a href="/ucretsiz-analiz/" className="text-accent hover:underline">Ücretsiz dijital görünürlük analizi →</a><br /><a href="/gizlilik/" className="hover:text-paper">Gizlilik</a> · Hizmet bölgesi: <a href="/istanbul-sosyal-medya-ajansi/" className="underline decoration-paper/25 hover:text-paper">İstanbul</a> · <a href="/kocaeli-sosyal-medya-ajansi/" className="underline decoration-paper/25 hover:text-paper">Kocaeli</a> · Türkiye geneli uzaktan</p>
         </div>
         <nav aria-label="Hizmetler" className="md:col-span-4">
           <p className="font-mono text-[12px] tracking-[0.18em] uppercase text-paper/55 mb-5">Hizmetler</p>

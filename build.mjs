@@ -34,7 +34,7 @@ await esbuild.build({
   entryPoints: ['src/ssr.jsx'], bundle: true, platform: 'node', format: 'esm', outfile: '.ssr/ssr.mjs', jsx: 'automatic',
   absWorkingDir: KOK, define: { 'process.env.NODE_ENV': '"production"' }, packages: 'external',
 });
-const { render, SAYFALAR, SITE, HIZMETLER, SSS, ISLER, SEHIRLER, YAZILAR } = await import(pathToFileURL(path.join(KOK, '.ssr/ssr.mjs')).href + '?t=' + Date.now());
+const { render, SAYFALAR, SITE, HIZMETLER, SSS, ISLER, SEHIRLER, YAZILAR, ANALIZ } = await import(pathToFileURL(path.join(KOK, '.ssr/ssr.mjs')).href + '?t=' + Date.now());
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const jsonld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
@@ -64,6 +64,10 @@ function sablon(s, govde) {
       { '@type': 'ListItem', position: 1, name: 'Ana sayfa', item: SITE.url + '/' },
       { '@type': 'ListItem', position: 2, name: 'Hizmetler', item: SITE.url + '/hizmetler/' },
       { '@type': 'ListItem', position: 3, name: h.ad, item: url }] });
+  }
+  if (s.tip === 'analiz') {
+    ld.push({ '@context': 'https://schema.org', '@type': 'Service', name: 'Ücretsiz Dijital Görünürlük Analizi', serviceType: 'Dijital görünürlük analizi', description: s.aciklama, provider: { '@id': SITE.url + '/#org' }, areaServed: BOLGE, url, offers: { '@type': 'Offer', price: '0', priceCurrency: 'TRY' } });
+    ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: ANALIZ.sss.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
   }
   if (s.tip === 'yazi') {
     const y = YAZILAR.find(x => x.slug === s.slug);

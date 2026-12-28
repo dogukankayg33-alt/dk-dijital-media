@@ -7,6 +7,7 @@ import { Bant, Hizmetler, Manifesto, Isler, Surec, Sss, Iletisim, Kap } from './
 import { Reveal, SplitWords, Etiket, Buton, DonguVideo, Ok, EASE } from './components/ui.jsx';
 import { MaskeDur, Vakalar, PostDuvari, DevSatirlar, Cagri, Imlec, VakaKart, Kareler } from './components/Ekstra.jsx';
 import { BlogListe, BlogYazi } from './components/Blog.jsx';
+import { AnalizSayfasi } from './components/Analiz.jsx';
 import { Aurora, SektorCarki, Sayilar, Cekim, ReelsHalka, Kurucular } from './components/Yeni.jsx';
 
 function Ilerleme() {
@@ -223,6 +224,30 @@ function Kvkk() {
   );
 }
 
+function Gizlilik() {
+  return (
+    <section className="pt-36 md:pt-44 pb-24">
+      <Kap className="max-w-[860px]">
+        <Kirinti yol={[['Ana sayfa', '/'], ['Gizlilik Politikası']]} />
+        <h1 className="mt-10 font-display uppercase text-[clamp(40px,6vw,80px)] leading-[0.92]">Gizlilik Politikası</h1>
+        <div className="mt-10 space-y-6 text-paper/75 leading-relaxed text-[16px] [&_h2]:font-display [&_h2]:uppercase [&_h2]:text-[24px] [&_h2]:text-paper [&_h2]:pt-4">
+          <p>Bu politika, DK Dijital Media’nın web sitesi ve Instagram hesabı (@dkdijitalmedia) üzerinden çalışan mesaj otomasyonu kapsamında hangi bilgileri, hangi amaçla kullandığını açıklar. Web sitesi iletişim formu için ayrıca <a className="underline" href="/kvkk/">KVKK Aydınlatma Metni</a>’ni inceleyebilirsiniz.</p>
+          <h2>Instagram mesaj otomasyonu</h2>
+          <p>Instagram gönderilerimizin altına belirli bir anahtar kelimeyle (ör. “analiz”) yorum yazdığınızda, sistemimiz Instagram’ın resmi programlama arayüzü aracılığıyla şu bilgileri alır: Instagram kullanıcı adınız, kullanıcı kimliğiniz, yorumunuzun metni ve yorumun yapıldığı gönderi.</p>
+          <p>Bu bilgiler yalnızca şu amaçlarla kullanılır: talep ettiğiniz bilgiyi size Instagram mesajı olarak göndermek, yorumunuza kısa bir cevap yazmak ve ekibimize yeni bir talep geldiğini bildirmek. Bildirim, ekibimizin kullandığı Telegram sohbetine iletilir.</p>
+          <p>Instagram şifreniz, mesaj geçmişiniz veya hesabınızdaki diğer bilgiler alınmaz. Bilgileriniz reklam amacıyla kullanılmaz, satılmaz ve üçüncü kişilerle paylaşılmaz.</p>
+          <h2>Saklama süresi</h2>
+          <p>Otomasyon sunucusu bilgilerinizi kalıcı olarak saklamaz. Ekibimize iletilen bildirim, talebiniz sonuçlandıktan sonra makul bir süre içinde silinir.</p>
+          <h2 id="veri-silme">Veri silme talimatları</h2>
+          <p>Hakkınızda tuttuğumuz bilgilerin silinmesini istiyorsanız <a className="underline" href={`mailto:${SITE.eposta}`}>{SITE.eposta}</a> adresine Instagram kullanıcı adınızla birlikte “veri silme talebi” konulu bir e-posta gönderin. Talebiniz en geç 30 gün içinde yerine getirilir ve size bilgi verilir.</p>
+          <h2>İletişim</h2>
+          <p>Gizlilikle ilgili sorularınız için <a className="underline" href={`mailto:${SITE.eposta}`}>{SITE.eposta}</a> adresine yazabilirsiniz.</p>
+        </div>
+      </Kap>
+    </section>
+  );
+}
+
 function Bulunamadi() {
   return (
     <section className="min-h-[100svh] grid place-items-center text-center px-5">
@@ -240,11 +265,13 @@ export default function App({ sayfa }) {
   let ic;
   if (sayfa.tip === 'ana') ic = <AnaSayfa />;
   else if (sayfa.tip === 'hizmet') ic = <HizmetSayfasi slug={sayfa.slug} />;
+  else if (sayfa.tip === 'analiz') ic = <AnalizSayfasi />;
   else if (sayfa.tip === 'blog') ic = <BlogListe />;
   else if (sayfa.tip === 'yazi') ic = <BlogYazi slug={sayfa.slug} />;
   else if (sayfa.tip === 'sehir') ic = <SehirSayfasi slug={sayfa.slug} />;
   else if (sayfa.tip === 'hizmetler') ic = <HizmetlerSayfasi />;
   else if (sayfa.tip === 'iletisim') ic = <IletisimSayfasi />;
+  else if (sayfa.tip === 'gizlilik') ic = <Gizlilik />;
   else if (sayfa.tip === 'kvkk') ic = <Kvkk />;
   else ic = <Bulunamadi />;
   return (

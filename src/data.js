@@ -299,3 +299,64 @@ export const SEHIRLER = [
     ],
   },
 ];
+
+// Ücretsiz Dijital Görünürlük Analizi (/ucretsiz-analiz/). İş akışı ve PDF şablonu da bu listeyi kullanır.
+export const ANALIZ = {
+  waMesaj: 'Merhaba, ücretsiz Dijital Görünürlük Analizi istiyorum.\nİşletme adı: \nInstagram: @\nWeb sitesi (varsa): \nİl / ilçe: ',
+  sureIsGunu: 2,
+  gunlukKapasite: 5,
+  basliklar: [
+    { no: '01', ad: 'Instagram profili', maddeler: [
+      'Biyografi 5 saniyede ne yaptığınızı, nerede olduğunuzu ve nasıl ulaşılacağını anlatıyor mu?',
+      'Profil bağlantısı, iletişim düğmeleri ve öne çıkan hikâyeler düzenli mi?',
+      'Son paylaşım tarihi ve son 30 gündeki paylaşım sıklığı',
+      'Reels, carousel ve tek görsel dengesi; ilk saniyede dikkat çeken kanca var mı?',
+      'Görsel dil ve marka tutarlılığı (renk, yazı, logo kullanımı)',
+      'Son 12 gönderinin görünen beğeni ve yorum ortalaması, yorumlara cevap veriliyor mu?',
+    ] },
+    { no: '02', ad: 'Google İşletme Profili', maddeler: [
+      'Profil var mı, doğrulanmış mı?',
+      'Kategori, çalışma saatleri, telefon ve web sitesi doğru mu?',
+      'Fotoğrafların sayısı ve güncelliği',
+      'Yorum sayısı, puan ve yorumlara verilen cevaplar',
+    ] },
+    { no: '03', ad: 'Web sitesi', maddeler: [
+      'Site var mı, telefonda düzgün açılıyor mu?',
+      'Mobil hız ölçümü (Google PageSpeed Insights)',
+      'HTTPS, sayfa başlıkları ve Google açıklamaları',
+      'İletişim, WhatsApp ve teklif/rezervasyon yolu kaç dokunuşta?',
+    ] },
+    { no: '04', ad: 'Google aramasında görünürlük', maddeler: [
+      'İşletme adıyla aranınca ilk sayfada ne çıkıyor?',
+      '“Hizmet + ilçe” aramasında (ör. “Kadıköy kuaför”) haritada görünüyor mu?',
+      'Sitenin kaç sayfası Google dizininde?',
+    ] },
+    { no: '05', ad: 'Bilgi tutarlılığı', maddeler: [
+      'İşletme adı, telefon ve adres Instagram, Google ve sitede aynı mı?',
+      'Eski ya da kapanmış hesaplar, yinelenen profiller var mı?',
+    ] },
+    { no: '06', ad: 'Reklam ve rakip görünümü', maddeler: [
+      'Meta Reklam Kütüphanesi’nde aktif reklamınız var mı?',
+      'Bölgenizdeki 2 rakibin Instagram ve Google görünümüyle kısa karşılaştırma',
+    ] },
+  ],
+  teslim: [
+    'Tek sayfalık PDF: 6 başlıkta durum, her başlık için ✓ / ! / ✕ işareti',
+    'Öne çıkan 3 güçlü yanınız',
+    'Size müşteri kaybettiren 3 eksik',
+    'Bu hafta kendiniz yapabileceğiniz 3 hızlı öneri',
+  ],
+  adimlar: [
+    ['Yorum yazın ya da WhatsApp’tan yazın', 'Reels’in altına ANALİZ yazın ya da bu sayfadaki düğmeyle WhatsApp’tan bize ulaşın.'],
+    ['Bilgilerinizi gönderin', 'İşletme adı, Instagram hesabı, varsa web sitesi ve ilçe. Başka hiçbir bilgi istemiyoruz.'],
+    ['Sıraya alınırsınız', 'Talepler geliş sırasıyla hazırlanır. Size sıra numaranızı ve tahmini teslim gününü yazarız.'],
+    ['2 iş günü içinde analiziniz gelir', 'PDF’iniz WhatsApp’tan gönderilir. İsterseniz sonuçları 15 dakikalık bir görüşmede birlikte konuşuruz.'],
+  ],
+  sss: [
+    ['Analiz gerçekten ücretsiz mi?', 'Evet. Analiz için hiçbir ücret ya da taahhüt istemiyoruz. Sonuçlar sizindir; isterseniz önerileri kendiniz uygularsınız.'],
+    ['Ne kadar sürede dönüyorsunuz?', 'Talepler geliş sırasıyla hazırlanır ve en geç 2 iş günü içinde (hafta içi 09:00–18:00) WhatsApp’tan gönderilir. Yoğun dönemlerde size sıra numaranızı ve tahmini teslim gününü önceden yazarız.'],
+    ['Hesap şifremi ya da erişim istiyor musunuz?', 'Hayır. Analiz yalnızca herkese açık bilgilerle yapılır: Instagram profiliniz, Google’daki görünümünüz ve web siteniz.'],
+    ['Hangi işletmeler başvurabilir?', 'Instagram hesabı olan her yerel işletme ve marka. Öncelikli bölgemiz İstanbul ve Kocaeli, ancak Türkiye’nin her yerinden başvuru kabul ediyoruz.'],
+    ['Analizden sonra satış araması yapacak mısınız?', 'Hayır. Analizi gönderdikten sonra yalnızca bir kez “sorunuz var mı?” diye yazarız. Görüşmek isterseniz siz dönersiniz.'],
+  ],
+};

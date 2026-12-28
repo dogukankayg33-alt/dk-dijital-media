@@ -51,5 +51,11 @@
       "destination": "https://www.dkdijitalmedia.com/$1",
       "permanent": true
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/ig-token-kontrol",
+      "schedule": "0 7 * * 1"
+    }
   ]
 }
