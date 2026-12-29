@@ -85,7 +85,8 @@ export async function siteVerisi(url) {
       sema: /application\/ld\+json/i.test(html),
       whatsapp: /wa\.me\/|api\.whatsapp\.com|whatsapp:\/\//i.test(html),
       tel: /href=["']tel:/i.test(html),
-      instagram: (html.match(/instagram\.com\/([A-Za-z0-9_.]+)/i) || [])[1]?.toLowerCase() || '',
+      instagramlar: [...new Set([...html.matchAll(/instagram\.com\/([A-Za-z0-9_.]+)/gi)].map(m => m[1].toLowerCase()).filter(k => !/^(p|reel|reels|tv|explore|stories|accounts|direct)$/.test(k)))],
+      get instagram() { const ad = alan(su).split('.')[0].replace(/[^a-z0-9]/g, ''); return this.instagramlar.find(k => k.replace(/[^a-z0-9]/g, '') === ad) || this.instagramlar[0] || ''; },
       boyut: html.length,
     };
   } catch (e) { return { hata: e.name === 'TimeoutError' ? 'zaman-asimi' : 'acilmadi', mesaj: e.message, zincir }; }
@@ -125,7 +126,8 @@ export function tutarlilikBulgulari(ig, s, kullanici, siteUrl) {
     const ayni = ig.website && alan(ig.website) === alan(siteUrl);
     b.push([ayni ? 'y' : 'a', ayni ? 'Instagram bağlantısı web sitenize gidiyor.' : 'Instagram profilindeki bağlantı web sitenize gitmiyor.']);
   }
-  if (s && !s.hata) b.push([s.instagram === kullanici ? 'y' : 'a', s.instagram === kullanici ? 'Site Instagram hesabınıza bağlantı veriyor.' : 'Sitede Instagram hesabınıza bağlantı yok.']);
+  const sitede = s && !s.hata && kullanici && (s.instagramlar || [s.instagram]).includes(kullanici);
+  if (s && !s.hata && kullanici) b.push([sitede ? 'y' : 'a', sitede ? 'Site Instagram hesabınıza bağlantı veriyor.' : 'Sitede Instagram hesabınıza bağlantı yok.']);
   if (!b.length) return null;
   return { durum: b.some(x => x[0] === 'a') ? 'a' : 'y', b };
 }
@@ -158,7 +160,7 @@ const ONERILER = [
 
 export function analizUret({ kullanici, siteUrl, ig, site, hiz, simdi = Date.now() }) {
   const bolumler = [];
-  const i = instagramBulgulari(ig, simdi); bolumler.push({ ad: 'Instagram profili', ek: i.ozet.takipci ? `${sayi(i.ozet.gonderi)} GÖNDERİ · ${sayi(i.ozet.takipci)} TAKİPÇİ` : '', ...i });
+  const i = (ig || kullanici) ? instagramBulgulari(ig, simdi) : { ozet: {} }; if (ig || kullanici) bolumler.push({ ad: 'Instagram profili', ek: i.ozet.takipci ? `${sayi(i.ozet.gonderi)} GÖNDERİ · ${sayi(i.ozet.takipci)} TAKİPÇİ` : '', ...i });
   const sb = siteBulgulari(site, hiz); if (sb) bolumler.push({ ad: 'Web sitesi', ek: alan(siteUrl).toUpperCase(), ...sb });
   else bolumler.push({ ad: 'Web sitesi', ek: '', durum: 'k', b: [['k', 'Web sitesi bulunamadı: Google’da güven veren ilk adres eksik.']] });
   const t = tutarlilikBulgulari(ig, site, kullanici, siteUrl); if (t) bolumler.push({ ad: 'Bilgi tutarlılığı', ek: '', ...t });
@@ -203,11 +205,23 @@ export async function tg(yontem, govde, env = process.env) {
 // Analizi baştan sona yapar ve Telegram'a gönderir.
 export async function analizVeBildir({ kullanici, site }, env = process.env) {
   kullanici = kullaniciTemizle(kullanici);
-  const ig = kullanici ? await instagramVerisi(kullanici, env) : null;
-  const siteUrl = siteTemizle(site) || (ig && !ig.hata ? siteTemizle(ig.website) : '');
-  const sosyal = /instagram\.com|linktr\.ee|wa\.me|whatsapp\.com|facebook\.com|tiktok\.com/i.test(siteUrl);
-  const asilSite = sosyal ? '' : siteUrl;
-  const [s, hiz] = asilSite ? await Promise.all([siteVerisi(asilSite), hizVerisi(asilSite, env)]) : [null, null];
+  const sosyalMi = u => /instagram\.com|linktr\.ee|wa\.me|whatsapp\.com|facebook\.com|tiktok\.com/i.test(u);
+  let ig = null, s = null, hiz = null, asilSite = '';
+  if (kullanici) {
+    ig = await instagramVerisi(kullanici, env);
+    const u = siteTemizle(site) || (ig && !ig.hata ? siteTemizle(ig.website) : '');
+    asilSite = sosyalMi(u) ? '' : u;
+    if (asilSite) [s, hiz] = await Promise.all([siteVerisi(asilSite), hizVerisi(asilSite, env)]);
+  } else {
+    // Yalnızca site verildi: Instagram hesabını sitedeki bağlantıdan bul.
+    const u = siteTemizle(site); asilSite = sosyalMi(u) ? '' : u;
+    if (asilSite) {
+      const hizS = hizVerisi(asilSite, env);
+      s = await siteVerisi(asilSite);
+      kullanici = s && !s.hata ? s.instagram : '';
+      [ig, hiz] = await Promise.all([kullanici ? instagramVerisi(kullanici, env) : null, hizS]);
+    }
+  }
   const rapor = analizUret({ kullanici, siteUrl: asilSite, ig, site: s, hiz });
   const link = raporLinki(rapor, env);
   const simge = { y: '✅', a: '❗', k: '❌' };
