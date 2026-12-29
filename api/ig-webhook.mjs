@@ -26,7 +26,7 @@ const SAYFA = 'https://www.dkdijitalmedia.com/ucretsiz-analiz/';
 
 const DM = `Merhaba! Ücretsiz Dijital Görünürlük Analizi talebin için teşekkürler 🙌
 
-Instagram'ını, Google'daki görünümünü ve web siteni 21 maddede inceleyip raporu 2 iş günü içinde WhatsApp'tan gönderiyoruz. Şifre ya da ücret yok.
+Instagram'ını, Google'daki görünümünü ve web siteni 21 maddede inceleyip raporu 24 saat içinde WhatsApp'tan gönderiyoruz. Şifre ya da ücret yok.
 
 👉 Sıranı almak için WhatsApp'tan yaz (hazır mesajdaki boşlukları doldurman yeterli):
 ${WA}

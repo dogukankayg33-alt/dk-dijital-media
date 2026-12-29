@@ -303,7 +303,7 @@ export const SEHIRLER = [
 // Ücretsiz Dijital Görünürlük Analizi (/ucretsiz-analiz/). İş akışı ve PDF şablonu da bu listeyi kullanır.
 export const ANALIZ = {
   waMesaj: 'Merhaba, ücretsiz Dijital Görünürlük Analizi istiyorum.\nİşletme adı: \nInstagram: @\nWeb sitesi (varsa): \nİl / ilçe: ',
-  sureIsGunu: 2,
+  sureSaat: 24,
   gunlukKapasite: 5,
   basliklar: [
     { no: '01', ad: 'Instagram profili', maddeler: [
@@ -350,11 +350,11 @@ export const ANALIZ = {
     ['Yorum yazın ya da WhatsApp’tan yazın', 'Reels’in altına ANALİZ yazın ya da bu sayfadaki düğmeyle WhatsApp’tan bize ulaşın.'],
     ['Bilgilerinizi gönderin', 'İşletme adı, Instagram hesabı, varsa web sitesi ve ilçe. Başka hiçbir bilgi istemiyoruz.'],
     ['Sıraya alınırsınız', 'Talepler geliş sırasıyla hazırlanır. Size sıra numaranızı ve tahmini teslim gününü yazarız.'],
-    ['2 iş günü içinde analiziniz gelir', 'PDF’iniz WhatsApp’tan gönderilir. İsterseniz sonuçları 15 dakikalık bir görüşmede birlikte konuşuruz.'],
+    ['24 saat içinde analiziniz gelir', 'PDF’iniz WhatsApp’tan gönderilir. İsterseniz sonuçları 15 dakikalık bir görüşmede birlikte konuşuruz.'],
   ],
   sss: [
     ['Analiz gerçekten ücretsiz mi?', 'Evet. Analiz için hiçbir ücret ya da taahhüt istemiyoruz. Sonuçlar sizindir; isterseniz önerileri kendiniz uygularsınız.'],
-    ['Ne kadar sürede dönüyorsunuz?', 'Talepler geliş sırasıyla hazırlanır ve en geç 2 iş günü içinde (hafta içi 09:00–18:00) WhatsApp’tan gönderilir. Yoğun dönemlerde size sıra numaranızı ve tahmini teslim gününü önceden yazarız.'],
+    ['Ne kadar sürede dönüyorsunuz?', 'Talepler geliş sırasıyla hazırlanır ve 24 saat içinde WhatsApp’tan gönderilir. Yoğun dönemlerde size sıra numaranızı ve tahmini teslim saatini önceden yazarız.'],
     ['Hesap şifremi ya da erişim istiyor musunuz?', 'Hayır. Analiz yalnızca herkese açık bilgilerle yapılır: Instagram profiliniz, Google’daki görünümünüz ve web siteniz.'],
     ['Hangi işletmeler başvurabilir?', 'Instagram hesabı olan her yerel işletme ve marka. Öncelikli bölgemiz İstanbul ve Kocaeli, ancak Türkiye’nin her yerinden başvuru kabul ediyoruz.'],
     ['Analizden sonra satış araması yapacak mısınız?', 'Hayır. Analizi gönderdikten sonra yalnızca bir kez “sorunuz var mı?” diye yazarız. Görüşmek isterseniz siz dönersiniz.'],

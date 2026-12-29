@@ -13,7 +13,7 @@ export function AnalizSayfasi() {
       <Kap className="grid lg:grid-cols-12 gap-12 items-end">
         <div className="lg:col-span-8">
           <nav aria-label="Konum" className="font-mono text-[12px] tracking-[0.12em] uppercase text-paper/55"><a href="/" className="hover:text-paper">Ana sayfa</a> / <span className="text-paper/80">Ücretsiz analiz</span></nav>
-          <p className="mt-10 font-mono text-[13px] tracking-[0.18em] text-accent">ÜCRETSİZ · {ANALIZ.sureIsGunu} İŞ GÜNÜNDE</p>
+          <p className="mt-10 font-mono text-[13px] tracking-[0.18em] text-accent">ÜCRETSİZ · {ANALIZ.sureSaat} SAAT İÇİNDE</p>
           <h1 className="mt-4 font-display uppercase text-[clamp(36px,7vw,112px)] leading-[0.88]"><SplitWords text="Dijital görünürlük analizi." vurgu={[1]} /></h1>
           <Reveal className="mt-8 text-[18px] md:text-[20px] text-paper/70 leading-relaxed max-w-2xl" delay={0.2}>Instagram profilinizi, Google’daki görünümünüzü ve web sitenizi {toplam} maddede inceliyor; size müşteri kaybettiren eksikleri ve bu hafta yapabileceğiniz hızlı önerileri tek sayfalık bir raporla WhatsApp’tan gönderiyoruz.</Reveal>
           <Reveal className="mt-10 flex flex-wrap gap-3" delay={0.3}>
@@ -22,7 +22,7 @@ export function AnalizSayfasi() {
           </Reveal>
         </div>
         <Reveal className="lg:col-span-4 rounded-3xl border border-paper/10 p-7 space-y-4" delay={0.35}>
-          {[['Ücret', 'Yok, taahhüt de yok'], ['Teslim', `En geç ${ANALIZ.sureIsGunu} iş günü`], ['Kanal', 'WhatsApp, PDF rapor'], ['Gereken', 'İşletme adı + Instagram hesabı']].map(([a, b]) => (
+          {[['Ücret', 'Yok, taahhüt de yok'], ['Teslim', `${ANALIZ.sureSaat} saat içinde`], ['Kanal', 'WhatsApp, PDF rapor'], ['Gereken', 'İşletme adı + Instagram hesabı']].map(([a, b]) => (
             <p key={a} className="flex justify-between gap-4 border-b border-paper/10 pb-4 last:border-0 last:pb-0"><span className="font-mono text-[12px] tracking-[0.14em] uppercase text-paper/50">{a}</span><span className="text-right">{b}</span></p>))}
         </Reveal>
       </Kap>
