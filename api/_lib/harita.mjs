@@ -3,6 +3,8 @@
 const ALANLAR = 'places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.websiteUri,places.googleMapsUri,places.businessStatus,places.nationalPhoneNumber';
 
 const sade = s => String(s || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]/g, '');
+const GENEL = /^(restoran|restaurant|restorant|kafe|cafe|the|ve|and|dijital|media|medya|yemek|lokanta|salonu|merkezi|guzellik|ajans|shop|store|official|tr|istanbul)$/;
+const kelimeler = s => String(s || '').split(/[\s._\-|·]+/).map(sade).filter(w => w.length >= 4 && !GENEL.test(w));
 const alan = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
 export async function haritaVerisi({ ad, kullanici, site }, env = process.env) {
@@ -10,6 +12,7 @@ export async function haritaVerisi({ ad, kullanici, site }, env = process.env) {
   const sorgular = [...new Set([ad, kullanici?.replace(/[._]/g, ' '), alan(site).split('.')[0]].map(s => String(s || '').trim()).filter(s => s.length > 2))];
   if (!sorgular.length) return null;
   const hedefAlan = alan(site), adlar = [ad, kullanici, hedefAlan.split('.')[0]].map(sade).filter(s => s.length > 3);
+  const anahtar = kelimeler(ad).length ? kelimeler(ad).slice(0, 2) : kelimeler(kullanici).slice(0, 1);
   for (const q of sorgular.slice(0, 2)) {
     try {
       const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
@@ -22,7 +25,8 @@ export async function haritaVerisi({ ad, kullanici, site }, env = process.env) {
       const yerler = j.places || [];
       // Önce web sitesi eşleşmesi, sonra ad eşleşmesi: yanlış işletmeyi rapora koymamak için.
       const bul = yerler.find(p => hedefAlan && alan(p.websiteUri) === hedefAlan)
-        || yerler.find(p => { const n = sade(p.displayName?.text); return n.length > 3 && adlar.some(a => n.includes(a) || a.includes(n)); });
+        || yerler.find(p => { const n = sade(p.displayName?.text); return n.length > 3 && adlar.some(a => n.includes(a) || a.includes(n)); })
+        || yerler.find(p => { const n = kelimeler(p.displayName?.text); return anahtar.length && anahtar.every(w => n.includes(w)); });
       if (bul) return {
         ad: bul.displayName?.text, adres: bul.formattedAddress, puan: bul.rating ?? null, yorum: bul.userRatingCount ?? 0,
         site: bul.websiteUri || '', link: bul.googleMapsUri || '', tel: bul.nationalPhoneNumber || '', durum: bul.businessStatus || '',
