@@ -31,7 +31,7 @@ main{padding:10px 34px 0}
 .b ul{list-style:none;margin-top:4px}
 .b li{padding-left:14px;position:relative;margin-bottom:3px}
 .b li:before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:#bdb7aa}
-li.y:before{background:#1E9E5A}li.a:before{background:#E59A0C}li.k:before{background:#D9362B}
+li.n{font-style:italic;color:#3d3a35}li.n:before{background:#FF5E33}li.y:before{background:#1E9E5A}li.a:before{background:#E59A0C}li.k:before{background:#D9362B}
 .r{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font:800 14px A;margin-top:1px}
 .ok{background:#1E9E5A}.uy{background:#E59A0C}.kt{background:#D9362B}
 .uc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px 34px 0}
@@ -40,6 +40,7 @@ li.y:before{background:#1E9E5A}li.a:before{background:#E59A0C}li.k:before{backgr
 .uc h3{font:900 15px A;margin-bottom:6px}.uc ol{padding-left:18px}.uc li{margin-bottom:5px;font-size:13px}
 .cta{margin:16px 34px 0;background:#15171B;color:#F4F1EA;border-radius:8px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .cta b{color:#FF5E33}.cta a{background:#FF5E33;color:#0B0D10;font-weight:800;text-decoration:none;padding:9px 16px;border-radius:999px;white-space:nowrap}
+.notlar{margin:14px 34px 0;background:#fff;border-left:5px solid #FF5E33;border-radius:8px;padding:12px 16px}.notlar h3{font:900 15px A;margin-bottom:4px}.notlar p{margin-top:4px}
 .not{padding:12px 34px 0;font-size:11px;color:#6b675f}
 .alt{position:absolute;bottom:0;left:0;right:0;background:#0B0D10;color:#c9c5bc;padding:14px 34px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:500 11px/1.5 J,monospace}.alt b{color:#FF5E33}
 .yaz{position:fixed;right:18px;bottom:18px;background:#FF5E33;color:#0B0D10;border:0;border-radius:999px;padding:12px 18px;font:800 14px A;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -48,14 +49,15 @@ li.y:before{background:#1E9E5A}li.a:before{background:#E59A0C}li.k:before{backgr
 </style></head><body>
 <div class="ust"><div><img src="/img/logo-beyaz.png" alt="DK Dijital Media"><div class="et">DİJİTAL GÖRÜNÜRLÜK ANALİZİ</div><h1>${k(r.ad)}<b>.</b></h1></div>
 <div class="sag">${r.k ? `<strong>@${k(r.k)}</strong><br>` : ''}${r.site ? `${k(ic.alan(r.site))}<br>` : ''}İnceleme: ${k(tarih)}<br>yalnızca herkese açık veri</div></div>
+${r.notlar?.length ? `<div class="notlar"><h3>DK Dijital Media ekibinin notu</h3>${r.notlar.map(n => `<p>${k(n)}</p>`).join('')}</div>` : ''}
 <main>${r.bolumler.map(bolum).join('')}</main>
 <div class="uc">
 <section><h3>Güçlü yanlarınız</h3>${r.guclu.length ? liste(r.guclu) : '<p>Bu turda öne çıkan güçlü yan bulunamadı.</p>'}</section>
 <section><h3>Müşteri kaybettiren eksikler</h3>${r.eksik.length ? liste(r.eksik) : '<p>İncelenen alanlarda belirgin eksik yok.</p>'}</section>
 <section><h3>Bu hafta yapabilecekleriniz</h3>${r.oneri.length ? liste(r.oneri) : '<p>Mevcut düzeni koruyun.</p>'}</section>
 </div>
-<div class="cta"><span><b>Google Haritalar ve yerel aramalar</b> bu raporda yok: işletmenize özel aramalarla birlikte, kısa bir görüşmede inceleyelim.</span><a href="https://wa.me/905524097529?text=${encodeURIComponent('Merhaba, analiz raporumu inceledim; Google görünümü için görüşmek istiyorum.')}">WhatsApp'tan yaz</a></div>
-<p class="not">Yöntem: Instagram ve web sitesindeki herkese açık bilgiler ${k(tarih)} tarihinde otomatik araçlarla toplandı ve DK Dijital Media ekibince kontrol edildi; şifre ya da hesap erişimi kullanılmadı. Sayılar inceleme anındaki görünen değerlerdir.</p>
+<div class="cta"><span>${r.harita ? '<b>Yerel aramalarda</b> “yakınımdaki …” sorgularında nerede çıktığınızı ve rakip tablosunu kısa bir görüşmede birlikte inceleyelim.' : '<b>Google Haritalar ve yerel aramalar</b> bu raporda yok: işletmenize özel aramalarla birlikte, kısa bir görüşmede inceleyelim.'}</span><a href="https://wa.me/905524097529?text=${encodeURIComponent('Merhaba, analiz raporumu inceledim; Google görünümü için görüşmek istiyorum.')}">WhatsApp'tan yaz</a></div>
+<p class="not">Yöntem: Instagram, ${r.harita ? 'Google Haritalar ' : ''}ve web sitesindeki herkese açık bilgiler ${k(tarih)} tarihinde otomatik araçlarla toplandı ve DK Dijital Media ekibince kontrol edildi; şifre ya da hesap erişimi kullanılmadı. Sayılar inceleme anındaki görünen değerlerdir.</p>
 <div class="alt"><span><b>DK DIJITAL MEDIA</b> · Bakılan değil, akılda kalan.</span><span>dkdijitalmedia.com · WhatsApp +90 552 409 75 29</span></div>
 <button class="yaz" onclick="print()">PDF olarak kaydet</button>
 </body></html>`;

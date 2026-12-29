@@ -10,6 +10,7 @@
   "license": "ISC",
   "description": "DK Dijital Media web sitesi",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "esbuild": "^0.28.2",
     "framer-motion": "^15.0.3",
     "lenis": "^1.3.32",

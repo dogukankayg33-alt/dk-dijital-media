@@ -2,6 +2,8 @@
 // Yalnız herkese açık veri. Sonuç, imzalı bir rapor bağlantısına (/api/rapor/?d=…&s=…) sıkıştırılır: veritabanı yok.
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
+import { icerikIncele } from './icerik.mjs';
+import { haritaVerisi, haritaBulgulari } from './harita.mjs';
 
 export const SITE = 'https://www.dkdijitalmedia.com';
 const VER = () => process.env.IG_API_VER || 'v23.0';
@@ -21,7 +23,7 @@ async function zamanli(url, op = {}, ms = 12000) {
 
 // ---------- Instagram ----------
 export async function instagramVerisi(kullanici, env = process.env) {
-  const alanlar = 'username,name,biography,website,followers_count,media_count,media.limit(12){timestamp,media_type,media_product_type,like_count,comments_count}';
+  const alanlar = 'username,name,biography,website,followers_count,media_count,media.limit(12){timestamp,media_type,media_product_type,like_count,comments_count,caption,media_url,thumbnail_url}';
   const u = `https://graph.facebook.com/${VER()}/${env.IG_USER_ID}?fields=${encodeURIComponent(`business_discovery.username(${kullanici}){${alanlar}}`)}`;
   try {
     const r = await zamanli(u, { headers: { Authorization: `Bearer ${env.IG_ACCESS_TOKEN}` } });
@@ -133,7 +135,7 @@ export function tutarlilikBulgulari(ig, s, kullanici, siteUrl) {
 }
 
 // Önem sırası: listede önce gelen bulgu özete önce çıkar.
-const ONEM = [/açılamadı|açılmadı|hata kodu|bulunamadı/, /HTTPS/, /Mobil görünüm|Telefona uyumlu/, /WhatsApp|telefon/i, /Son paylaşım|Hiç gönderi/, /Mobil hız|İlk yanıt/, /ortanca/, /Reels/, /Profil bağlantısı|Profilde/, /Biyografi/, /okunamadı|izin/, /başlığı|açıklaması/, /geçici/, /Instagram bağlantısı|Instagram hesabınıza/, /schema/];
+const ONEM = [/açılamadı|açılmadı|hata kodu|bulunamadı|eşleşen bir kayıt/, /kapalı” görünüyor|hiç yorum yok|Google puanı/, /HTTPS/, /Mobil görünüm|Telefona uyumlu/, /WhatsApp|telefon/i, /Son paylaşım|Hiç gönderi/, /Mobil hız|İlk yanıt/, /ortanca/, /Reels/, /Profil bağlantısı|Profilde/, /Biyografi/, /okunamadı|izin/, /başlığı|açıklaması/, /geçici/, /Instagram bağlantısı|Instagram hesabınıza/, /schema/];
 const onem = t => { const i = ONEM.findIndex(re => re.test(t)); return i < 0 ? 99 : i; };
 const GUCLU_ONEM = [/Son paylaşım/, /ortanca/, /Reels/, /WhatsApp ile/, /Mobil hız/, /Instagram bağlantısı web/, /Site Instagram/, /Profil bağlantısı/, /başlığı ve açıklaması/, /Telefona uyumlu/, /HTTPS/];
 const gOnem = t => { const i = GUCLU_ONEM.findIndex(re => re.test(t)); return i < 0 ? 99 : i; };
@@ -141,8 +143,12 @@ const SIRADAN = /^(Site açılıyor|Biyografi dolu)\./;
 
 // Eksik → öneri eşlemesi (ilk eşleşen kazanır)
 const ONERILER = [
+  [/eşleşen bir kayıt bulunamadı/, 'Ücretsiz Google İşletme Profili açın; ad, telefon, çalışma saatleri ve en az 10 fotoğraf ekleyin.'],
+  [/kapalı” görünüyor/, 'Google İşletme Profilinizde işletme durumunu “açık” olarak güncelleyin.'],
+  [/hiç yorum yok|Google puanı|Yorum sayısı az/, 'Memnun müşterilere QR kodlu Google yorum bağlantısı verin; gelen her yoruma aynı gün cevap yazın.'],
+  [/Google kaydında/, 'Google İşletme Profilinde web sitesi ve telefon bilgisini tamamlayın.'],
   [/Biyografi boş/, 'Biyografiye ne yaptığınızı, nerede olduğunuzu ve nasıl ulaşılacağını 2 satırda yazın.'],
-  [/bağlantısı yok\.|WhatsApp bağlantısı yok\b/, 'Profil bağlantısına WhatsApp sohbet linki (wa.me) ya da sitenizi koyun.'],
+  [/^Profilde .*bağlantısı yok/, 'Profil bağlantısına WhatsApp sohbet linki (wa.me) ya da sitenizi koyun.'],
   [/Son paylaşım/, 'Haftada en az 3 paylaşım planlayın; 1 tanesi Reels olsun.'],
   [/Reels yok/, 'Bu hafta 15 saniyelik 2 Reels çekin: ilk saniyede soru ya da güçlü bir görüntüyle başlayın.'],
   [/ortanca/, 'Yorumlara aynı gün cevap verin ve gönderi sonunda tek bir soru sorun.'],
@@ -158,9 +164,12 @@ const ONERILER = [
   [/okunamadı/, 'Instagram hesabınızı ücretsiz profesyonel hesaba (İşletme) çevirin.'],
 ];
 
-export function analizUret({ kullanici, siteUrl, ig, site, hiz, simdi = Date.now() }) {
+export function analizUret({ kullanici, siteUrl, ig, site, hiz, icerik, harita, simdi = Date.now() }) {
   const bolumler = [];
   const i = (ig || kullanici) ? instagramBulgulari(ig, simdi) : { ozet: {} }; if (ig || kullanici) bolumler.push({ ad: 'Instagram profili', ek: i.ozet.takipci ? `${sayi(i.ozet.gonderi)} GÖNDERİ · ${sayi(i.ozet.takipci)} TAKİPÇİ` : '', ...i });
+  if (icerik) bolumler.push({ ad: 'İçerik ve görsel dil', ek: `SON ${icerik.adet} GÖNDERİ`, durum: icerik.eksik.length ? 'a' : 'y',
+    b: [...(icerik.ilk ? [['n', 'İlk izlenim: ' + icerik.ilk]] : []), ...icerik.guclu.map(x => ['y', x]), ...icerik.eksik.map(x => ['a', x])] });
+  const hb = haritaBulgulari(harita, siteUrl); if (hb) bolumler.push({ ad: 'Google Haritalar', ek: hb.ek, durum: hb.durum, b: hb.b });
   const sb = siteBulgulari(site, hiz); if (sb) bolumler.push({ ad: 'Web sitesi', ek: alan(siteUrl).toUpperCase(), ...sb });
   else bolumler.push({ ad: 'Web sitesi', ek: '', durum: 'k', b: [['k', 'Web sitesi bulunamadı: Google’da güven veren ilk adres eksik.']] });
   const t = tutarlilikBulgulari(ig, site, kullanici, siteUrl); if (t) bolumler.push({ ad: 'Bilgi tutarlılığı', ek: '', ...t });
@@ -169,13 +178,17 @@ export function analizUret({ kullanici, siteUrl, ig, site, hiz, simdi = Date.now
   const sirala = a => [...a].sort((x, y) => onem(x[1]) - onem(y[1]) || (x[0] === 'k' ? -1 : 0) - (y[0] === 'k' ? -1 : 0));
   const guclu = hepsi.filter(x => x[0] === 'y' && !SIRADAN.test(x[1])).sort((x, y) => gOnem(x[1]) - gOnem(y[1])).map(x => x[1]).slice(0, 3);
   const eksik = [...sirala(hepsi.filter(x => x[0] === 'k')), ...sirala(hepsi.filter(x => x[0] === 'a'))].map(x => x[1]);
-  const oneri = [];
-  for (const e of eksik) { const o = ONERILER.find(([re]) => re.test(e)); if (o && !oneri.includes(o[1])) oneri.push(o[1]); if (oneri.length === 3) break; }
+  const ig0 = icerik?.guclu?.[0]; if (ig0) guclu.splice(1, 0, ig0); guclu.length = Math.min(guclu.length, 3);
+  // İçerik incelemesinden en az bir eksik ve bir öneri özete girsin: raporun en kişisel kısmı.
+  const ie = icerik?.eksik?.[0];
+  if (ie && !eksik.slice(0, 3).includes(ie)) eksik.splice(Math.min(2, eksik.length), 0, ie);
+  const oneri = icerik?.oneri?.length ? [icerik.oneri[0]] : [];
+  for (const e of eksik.slice(0, 6)) { const o = ONERILER.find(([re]) => re.test(e)); if (o && !oneri.includes(o[1])) oneri.push(o[1]); if (oneri.length === 3) break; }
   if (!siteUrl && oneri.length < 3) oneri.push('Tek sayfalık bir web sitesi ve Google İşletme Profili açın.');
   return {
     v: 1, t: simdi, k: kullanici, ad: i.ozet.ad || kullanici || alan(siteUrl), site: siteUrl || '',
     bolumler: bolumler.map(x => ({ ad: x.ad, ek: x.ek, d: x.durum, b: x.b })),
-    guclu, eksik: eksik.slice(0, 3), oneri,
+    guclu, eksik: eksik.slice(0, 3), oneri: oneri.slice(0, 3), notlar: [], harita: !!harita && !harita.hata,
   };
 }
 
@@ -193,7 +206,8 @@ export function raporCoz(d, s, env = process.env) {
 // ---------- mesajlar ----------
 export function waMetni(r, link) {
   const ozet = [...r.guclu.slice(0, 1).map(x => '✅ ' + x), ...r.eksik.slice(0, 2).map(x => '❗ ' + x)].join('\n');
-  return `Merhaba! Ücretsiz Dijital Görünürlük Analiziniz hazır 📊\n\n${ozet}\n\nRaporunuz ve bu hafta yapabileceğiniz 3 adım:\n${link}\n\nGoogle Haritalar ve yerel aramalardaki görünümünüzü kısa bir görüşmede birlikte inceleyebiliriz; uygun olduğunuz saati yazmanız yeterli.\n\nDK Dijital Media`;
+  const not = r.notlar?.length ? `\n\n📝 ${r.notlar[0]}` : '';
+  return `Merhaba! Ücretsiz Dijital Görünürlük Analiziniz hazır 📊\n\n${ozet}${not}\n\nRaporunuz ve bu hafta yapabileceğiniz 3 adım:\n${link}\n\n${r.harita ? 'Yakınınızda arama yapan müşterilerin sizi nerede gördüğünü' : 'Google Haritalar ve yerel aramalardaki görünümünüzü'} kısa bir görüşmede birlikte inceleyebiliriz; uygun olduğunuz saati yazmanız yeterli.\n\nDK Dijital Media`;
 }
 
 export async function tg(yontem, govde, env = process.env) {
@@ -211,23 +225,44 @@ export async function analizVeBildir({ kullanici, site }, env = process.env) {
     ig = await instagramVerisi(kullanici, env);
     const u = siteTemizle(site) || (ig && !ig.hata ? siteTemizle(ig.website) : '');
     asilSite = sosyalMi(u) ? '' : u;
-    if (asilSite) [s, hiz] = await Promise.all([siteVerisi(asilSite), hizVerisi(asilSite, env)]);
+    if (asilSite) { hiz = hizVerisi(asilSite, env); s = await siteVerisi(asilSite); }
   } else {
     // Yalnızca site verildi: Instagram hesabını sitedeki bağlantıdan bul.
     const u = siteTemizle(site); asilSite = sosyalMi(u) ? '' : u;
     if (asilSite) {
-      const hizS = hizVerisi(asilSite, env);
+      hiz = hizVerisi(asilSite, env);
       s = await siteVerisi(asilSite);
       kullanici = s && !s.hata ? s.instagram : '';
-      [ig, hiz] = await Promise.all([kullanici ? instagramVerisi(kullanici, env) : null, hizS]);
+      if (kullanici) ig = await instagramVerisi(kullanici, env);
     }
   }
-  const rapor = analizUret({ kullanici, siteUrl: asilSite, ig, site: s, hiz });
+  const [icerik, harita, hizSon] = await Promise.all([
+    icerikIncele(ig, env),
+    haritaVerisi({ ad: ig && !ig.hata ? ig.name : (s && !s.hata ? s.baslik.split(/[|\-–—·]/)[0].trim() : ''), kullanici, site: asilSite }, env),
+    hiz,
+  ]);
+  hiz = hizSon;
+  const rapor = analizUret({ kullanici, siteUrl: asilSite, ig, site: s, hiz, icerik, harita });
+  return gonder(rapor, { kontrol: kontrolNotu({ hiz, asilSite, icerik, harita, env }) }, env);
+}
+
+function kontrolNotu({ hiz, asilSite, icerik, harita, env }) {
+  const n = [];
+  if (asilSite && !hiz) n.push('Mobil hız ölçülemedi.');
+  if (icerik) n.push(`🖼 İçerik incelemesi: ${icerik.adet} kapak okundu; yorumları göndermeden önce oku.`);
+  else if (env.ANTHROPIC_API_KEY) n.push('🖼 İçerik incelemesi yapılamadı.');
+  if (harita?.ad) n.push(`📍 Haritada eşleşen: ${harita.ad}, ${harita.adres || ''} (${harita.eslesme === 'site' ? 'site ile doğrulandı' : 'yalnız ad eşleşmesi, KONTROL ET'})${harita.link ? '\n' + harita.link : ''}`);
+  else if (harita?.yok) n.push(`📍 Haritada "${harita.sorgu}" için kayıt bulunamadı; Google'da elle bak, varsa raporu "/not" ile düzelt.`);
+  return n.join('\n');
+}
+
+// Raporu imzalayıp iki Telegram mesajı gönderir (özet + WhatsApp metni). /not da bunu kullanır.
+export async function gonder(rapor, { kontrol = '', baslik = '📊 Analiz taslağı hazır' } = {}, env = process.env) {
   const link = raporLinki(rapor, env);
   const simge = { y: '✅', a: '❗', k: '❌' };
   await tg('sendMessage', {
     chat_id: env.TG_CHAT_ID, disable_web_page_preview: true,
-    text: `📊 Analiz taslağı hazır: ${rapor.ad}${kullanici ? ` (@${kullanici})` : ''}\n${rapor.bolumler.map(b => `${simge[b.d]} ${b.ad}`).join('  ')}\n${hiz ? '' : asilSite ? '(Mobil hız ölçülemedi.)\n' : ''}\nRapor: ${link}\n\nKontrol et, sonra alttaki mesajı WhatsApp'ta kişiye ilet 👇`,
+    text: `${baslik}: ${rapor.ad}${rapor.k ? ` (@${rapor.k})` : ''}\n${rapor.bolumler.map(b => `${simge[b.d]} ${b.ad}`).join('  ')}\n${kontrol ? kontrol + '\n' : ''}${rapor.notlar?.length ? '📝 Notlar: ' + rapor.notlar.length + '\n' : ''}\nRapor: ${link}\n\nKontrol et; not eklemek için bu mesajı yanıtla. Sonra alttaki mesajı WhatsApp'ta ilet 👇`,
   }, env);
   await tg('sendMessage', { chat_id: env.TG_CHAT_ID, disable_web_page_preview: true, text: waMetni(rapor, link) }, env);
   return { rapor, link };
