@@ -56,11 +56,21 @@
     {
       "path": "/api/ig-token-kontrol",
       "schedule": "0 7 * * 1"
+    },
+    {
+      "path": "/api/satis",
+      "schedule": "30 6 * * 1-5"
     }
   ],
   "functions": {
     "api/analiz.mjs": {
       "maxDuration": 60
+    },
+    "api/aday.mjs": {
+      "maxDuration": 60
+    },
+    "api/tg-webhook.mjs": {
+      "maxDuration": 30
     }
   }
 }

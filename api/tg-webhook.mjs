@@ -2,12 +2,14 @@
 //   /analiz kullanici_adi [site]   ör. /analiz kafe_x kafex.com
 //   /analiz - site.com             (Instagram'sız, yalnız site)
 import { tetikle, tg, tgGizli, kullaniciTemizle, siteTemizle, raporCoz, gonder } from './_lib/analiz.mjs';
+import { gunlukPlan, taramaBaslat, GRUP } from './_lib/satis.mjs';
 
-const YARDIM = 'Komutlar:\n/analiz kullanici_adi [site]\n  ör. /analiz kafe_x kafex.com\n/analiz - site.com  (yalnız site)\n\nRapor ~30 sn içinde buraya gelir; kontrol edip WhatsApp\'tan iletirsin.\n\nNot eklemek: rapor mesajını YANITLA ve notunu yaz (ya da /not ...). Notlar raporda "ekibin notu" olarak en üstte çıkar; ilk not WhatsApp mesajına da girer.\n/not sil  → notları temizler';
+const YARDIM = 'Komutlar:\n/analiz kullanici_adi [site]\n  ör. /analiz kafe_x kafex.com\n/analiz - site.com  (yalnız site)\n\nRapor ~30 sn içinde buraya gelir; kontrol edip WhatsApp\'tan iletirsin.\n\nNot eklemek: rapor mesajını YANITLA ve notunu yaz (ya da /not ...). Notlar raporda "ekibin notu" olarak en üstte çıkar; ilk not WhatsApp mesajına da girer.\n/not sil  → notları temizler\n\nSatış:\n/satis  → bugünün listesini şimdi hazırla (hafta içi 09:30 kendiliğinden gelir)\n/bul kelime ilçe [il] [adet]\n  ör. /bul kuaför Kadıköy\n  ör. /bul plastik_enjeksiyon Gebze Kocaeli 5\n  (çok kelimeli aramada _ kullan)';
 
 export async function POST(req) {
   if (req.headers.get('x-telegram-bot-api-secret-token') !== tgGizli()) return new Response('yasak', { status: 401 });
   const u = await req.json().catch(() => ({}));
+  if (u.callback_query) { await durum(u.callback_query); return new Response('ok'); }
   const m = u.message; if (!m?.text) return new Response('ok');
   const sohbet = String(m.chat?.id);
   if (sohbet !== String(process.env.TG_CHAT_ID)) return new Response('ok');
@@ -22,6 +24,19 @@ export async function POST(req) {
     if (!kullanici && !site) { await tg('sendMessage', { chat_id: sohbet, text: YARDIM }); return new Response('ok'); }
     await tg('sendMessage', { chat_id: sohbet, text: `⏳ Analiz başladı: ${kullanici ? '@' + kullanici : ''} ${site}`.trim() });
     await tetikle({ kullanici, site });
+  } else if (/^\/satis/i.test(komut)) {
+    const plan = gunlukPlan();
+    await tg('sendMessage', { chat_id: sohbet, text: '⏳ Bugünün listesi: ' + plan.map(h => h.kelime + ' · ' + h.ilce).join(' + ') });
+    await taramaBaslat(plan);
+  } else if (/^\/bul/i.test(komut)) {
+    const p = m.text.trim().split(/\s+/).slice(1);
+    if (p.length < 2) { await tg('sendMessage', { chat_id: sohbet, text: 'Kullanım: /bul kelime ilçe [il] [adet]\nör. /bul kuaför Kadıköy' }); return new Response('ok'); }
+    const adet = /^\d+$/.test(p.at(-1)) ? Math.min(20, +p.pop()) : 10;
+    const il = /^(istanbul|İstanbul|kocaeli)$/i.test(p.at(-1) || '') && p.length > 2 ? p.pop() : (/izmit|gebze|darıca|körfez|gölcük|kartepe|başiskele|çayırova|derince|dilovası|karamürsel|kandıra/i.test(p.at(-1)) ? 'Kocaeli' : 'İstanbul');
+    const ilce = p.pop(), kelime = p.join(' ').replace(/_/g, ' ');
+    const grup = Object.keys(GRUP).find(g => GRUP[g].kelime.includes(kelime.toLocaleLowerCase('tr-TR'))) || (/imalat|üretim|sanayi|enjeksiyon|metal|cnc|kalıp|lojistik|ambalaj/i.test(kelime) ? 'b2b' : 'yerel');
+    await tg('sendMessage', { chat_id: sohbet, text: '⏳ Aranıyor: ' + kelime + ' · ' + ilce + ' (' + il + ')' });
+    await taramaBaslat([{ grup, il: il.replace(/^istanbul$/i, 'İstanbul').replace(/^kocaeli$/i, 'Kocaeli'), ilce, kelime, adet }]);
   } else if (/^\/(start|yardim|help)/i.test(komut)) {
     await tg('sendMessage', { chat_id: sohbet, text: YARDIM });
   }
@@ -39,4 +54,21 @@ async function notEkle(sohbet, yanit, metin) {
   else if (!metin) { await tg('sendMessage', { chat_id: sohbet, text: 'Notun boş görünüyor.' }); return; }
   else r.notlar = [...(r.notlar || []), metin.slice(0, 400)].slice(-4);
   await gonder(r, { baslik: r.notlar.length ? '📝 Not eklendi' : '🧹 Notlar silindi' });
+}
+
+// Satış kartındaki durum düğmeleri: son satırı seçilen durumla değiştirir.
+const DURUM = { g: '✅ Gönderildi', c: '🔥 Cevap verdi', x: '🚫 Geçildi' };
+async function durum(q) {
+  if (String(q.message?.chat?.id) !== String(process.env.TG_CHAT_ID)) return;
+  const [on, d] = String(q.data || '').split(':');
+  if (on !== 'st') return;
+  const klavye = (q.message.reply_markup?.inline_keyboard || []).slice(0, -1);
+  const saat = new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  klavye.push(d === 'r' ? [{ text: '✅ Gönderdim', callback_data: 'st:g' }, { text: '🔥 Cevap verdi', callback_data: 'st:c' }, { text: '🚫 Geç', callback_data: 'st:x' }]
+    : d === 'g' ? [{ text: DURUM.g + ' · ' + saat, callback_data: 'st:r' }, { text: '🔥 Cevap verdi', callback_data: 'st:c' }]
+    : [{ text: (DURUM[d] || d) + ' · ' + saat, callback_data: 'st:r' }]);
+  await tg('editMessageReplyMarkup', { chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: { inline_keyboard: klavye } });
+  const bilgi = { g: '3 gün içinde cevap yoksa tek bir kısa takip mesajı at; sonra bırak.', c: 'Sıcak! Karttaki 2. mesajı gönder ve 24 saat içinde görüşmeyi ayarla.', x: 'Geçildi.', r: 'Durum sıfırlandı.' }[d] || 'Kaydedildi.';
+  await tg('answerCallbackQuery', { callback_query_id: q.id, text: bilgi, show_alert: d === 'c' });
+  if (d === 'g') await tg('sendMessage', { chat_id: q.message.chat.id, reply_to_message_id: q.message.message_id, text: 'Takip mesajı (3 gün sonra, cevap gelmediyse):\n\nMerhaba, geçen gün yazmıştım. İşletmenize özel hazırladığım kısa incelemeyi göndermemi ister misiniz? Uygun değilse hiç sorun değil, iyi çalışmalar dilerim.\nDoğukan · DK Dijital Media' });
 }
