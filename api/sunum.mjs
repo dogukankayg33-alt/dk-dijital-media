@@ -1,5 +1,7 @@
 // İşletmeye özel satış sunumu: imzalı bağlantıdan (veritabanısız) mobil öncelikli bir sayfa üretir.
-import { sunumCoz } from './_lib/satis.mjs';
+import { sunumCoz, sektorBul } from './_lib/satis.mjs';
+import KAT from './_lib/katalog-veri.mjs';
+import { katalogBolumleri, KATALOG_CSS, SECIM_JS, kalemBilgi, tlY } from './_lib/sunum-katalog.mjs';
 
 const k = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sayi = n => n == null ? '–' : Number(n).toLocaleString('tr-TR');
@@ -61,6 +63,7 @@ ol.e{list-style:none;counter-reset:e}ol.e li{counter-increment:e;background:#151
 .cta{display:inline-block;margin-top:26px;background:#FF5E33;color:#0B0D10;font:800 19px A;text-decoration:none;padding:16px 26px;border-radius:999px}
 .ayak{padding:26px 22px 40px;text-align:center;font:500 12px/1.7 J,monospace;color:#7d7970}
 @media(min-width:700px){.kts{grid-template-columns:repeat(3,1fr)}}
+${KATALOG_CSS}
 </style></head><body>
 <section class="s"><img class="logo" src="/img/logo-beyaz.png" alt="DK Dijital Media"><div class="et">${k(v.ilce)} · ${k(tarih)}</div><h1>${k(v.ad)}<b>.</b><br>Müşteriniz sizi nasıl görüyor?</h1><p class="alt">Size özel hazırladığımız kısa inceleme. Yalnızca herkese açık bilgilere baktık; şifre ya da erişim istemedik.</p></section>
 
@@ -81,14 +84,16 @@ ${tablo.map(x => `<tr class="${x.siz ? 'siz' : ''}"><td>${k(x.ad)}${x.siz && !si
 ${v.eksik.length ? `<section class="s"><div class="et">Müşteri kaybettiren noktalar</div><h2>Önce bunları <b>düzeltirdik</b></h2><ol class="e">${v.eksik.map(x => `<li>${k(x)}</li>`).join('')}</ol>${v.guclu.length ? `<p class="alt">İyi giden: ${k(v.guclu.slice(0, 2).join(' · '))}</p>` : ''}</section>` : ''}
 
 <section class="s"><div class="et">İlk 30 gün</div><h2>Sizin için <b>ne yaparız?</b></h2>
-<div class="pk">${v.paket.map(p => `<div><h3>${k(p.ad.replace(/\s*\(.*\)$/, ''))}</h3><p>${(PLAN[p.k] || []).map(k).join('<br>')}</p><small>Neden: ${k(p.neden)}</small></div>`).join('')}</div>
-<p class="alt">Kapsam ve fiyat, işletmenize göre kısa bir görüşmede netleşir.</p></section>
+<div class="pk">${v.paket.map(p => { const kb = kalemBilgi(p.k); return `<div><h3>${k(p.ad.replace(/\s*\(.*\)$/, ''))}</h3><p>${(PLAN[p.k] || []).map(k).join('<br>')}</p><small>Neden: ${k(p.neden)}</small>${kb ? `<label class="fy"><input type="checkbox" class="sec" checked data-ad="${k(kb.ad)}" data-f="${kb.fiyat ?? 0}" data-b="${k(kb.birim)}"><span>${kb.fiyat == null ? 'Teklifle' : tlY(kb.fiyat) + ' TL' + (kb.birim === 'Tek sefer' ? '' : kb.birim === 'Aylık' ? ' / ay' : ' / adet')}</span><em>seçimde</em></label>` : ''}</div>`; }).join('')}</div>
+<p class="alt">Fiyatlar KDV hariçtir. Aşağıda sektörünüze hazır paketleri ve tüm hizmetlerimizi detaylarıyla bulabilirsiniz; istediğinizi seçip bize gönderebilirsiniz.</p></section>
+
+${katalogBolumleri(KAT, v.grup && KAT.sektorler[v.grup] ? v.grup : sektorBul(v.kelime), v.ad)}
 
 <section class="s"><div class="et">Neden DK Dijital Media</div><h2>Bakılan değil, <b>akılda kalan.</b></h2>
 <div class="kanit"><div><b>247.374</b><span>FanYemek için ürettiğimiz tek bir Reels'in izlenmesi</span></div><div><b>İstanbul + Kocaeli</b><span>Yerel işletmelerle yüz yüze çalışıyoruz</span></div><div><b>1 iş günü</b><span>İçinde dönüş, hafta içi 09–18</span></div><div><b>Tek ekip</b><span>Sosyal medya, Reels, web ve Google aynı elde</span></div></div>
 <a class="cta" href="https://wa.me/905524097529?text=${encodeURIComponent(`Merhaba Doğukan, ${v.ad} için hazırladığınız incelemeye baktım; görüşmek isterim.`)}">15 dakikalık görüşme ayarlayalım →</a></section>
 <div class="ayak">DK DIJITAL MEDIA · dkdijitalmedia.com · WhatsApp +90 552 409 75 29<br>Bu sayfa yalnızca ${k(v.ad)} için hazırlandı.</div>
-</body></html>`;
+${SECIM_JS(v.ad)}</body></html>`;
 }
 
 export async function GET(req) {
