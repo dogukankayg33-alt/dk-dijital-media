@@ -83,7 +83,7 @@
       "maxDuration": 60
     },
     "api/tg-webhook.mjs": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/crm.mjs": {
       "maxDuration": 30

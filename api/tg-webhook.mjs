@@ -5,7 +5,7 @@ import { tetikle, tg, tgGizli, kullaniciTemizle, siteTemizle, raporCoz, gonder }
 import { gunlukPlan, taramaBaslat, sektorBul, durumDugmeleri, panelLinki, kisaLink } from './_lib/satis.mjs';
 import { guncelle, getir, liste, bugunIsleri, depoVar, DURUM } from './_lib/crm.mjs';
 
-const YARDIM = 'Komutlar:\n/analiz kullanici_adi [site]\n  ör. /analiz kafe_x kafex.com\n/analiz - site.com  (yalnız site)\n\nRapor ~30 sn içinde buraya gelir; kontrol edip WhatsApp\'tan iletirsin.\n\nNot eklemek: rapor mesajını YANITLA ve notunu yaz (ya da /not ...). Notlar raporda "ekibin notu" olarak en üstte çıkar; ilk not WhatsApp mesajına da girer.\n/not sil  → notları temizler\n\nSatış:\n/satis  → bugünün listesini şimdi hazırla (hafta içi 09:30 kendiliğinden gelir)\n/bul kelime ilçe [il] [adet]\n  ör. /bul kuaför Kadıköy\n  ör. /bul plastik_enjeksiyon Gebze Kocaeli 5\n  (çok kelimeli aramada _ kullan)\n\nCRM:\n/panel  → satış paneli (tüm işletmeler, durum, not, anlaşma)\n/bugun  → bugünün takipleri ve görüşmeleri';
+const YARDIM = 'Komutlar:\n/analiz kullanici_adi [site]\n  ör. /analiz kafe_x kafex.com\n/analiz - site.com  (yalnız site)\n\nRapor ~30 sn içinde buraya gelir; kontrol edip WhatsApp\'tan iletirsin.\n\nNot eklemek: rapor mesajını YANITLA ve notunu yaz (ya da /not ...). Notlar raporda "ekibin notu" olarak en üstte çıkar; ilk not WhatsApp mesajına da girer.\n/not sil  → notları temizler\n\nSatış:\n/satis  → bugünün listesini şimdi hazırla (hafta içi 09:30 kendiliğinden gelir)\n/bul kelime ilçe [il] [adet]\n  ör. /bul kuaför Kadıköy\n  ör. /bul plastik_enjeksiyon Gebze Kocaeli 5\n  (birden çok arama: her birini ayrı satıra yaz)\n\nCRM:\n/panel  → satış paneli (tüm işletmeler, durum, not, anlaşma)\n/bugun  → bugünün takipleri ve görüşmeleri';
 
 export async function POST(req) {
   if (req.headers.get('x-telegram-bot-api-secret-token') !== tgGizli()) return new Response('yasak', { status: 401 });
@@ -30,14 +30,20 @@ export async function POST(req) {
     await tg('sendMessage', { chat_id: sohbet, text: '⏳ Bugünün listesi: ' + plan.map(h => h.kelime + ' · ' + (h.mah ? h.mah + ', ' : '') + h.ilce).join(' + ') });
     await taramaBaslat(plan);
   } else if (/^\/bul/i.test(komut)) {
-    const p = m.text.trim().split(/\s+/).slice(1);
-    if (p.length < 2) { await tg('sendMessage', { chat_id: sohbet, text: 'Kullanım: /bul kelime ilçe [il] [adet]\nör. /bul kuaför Kadıköy' }); return new Response('ok'); }
-    const adet = /^\d+$/.test(p.at(-1)) ? Math.min(20, +p.pop()) : 10;
-    const il = /^(istanbul|İstanbul|kocaeli)$/i.test(p.at(-1) || '') && p.length > 2 ? p.pop() : (/izmit|gebze|darıca|körfez|gölcük|kartepe|başiskele|çayırova|derince|dilovası|karamürsel|kandıra/i.test(p.at(-1)) ? 'Kocaeli' : 'İstanbul');
-    const ilce = p.pop(), kelime = p.join(' ').replace(/_/g, ' ');
-    const grup = sektorBul(kelime);
-    await tg('sendMessage', { chat_id: sohbet, text: '⏳ Aranıyor: ' + kelime + ' · ' + ilce + ' (' + il + ')' });
-    await taramaBaslat([{ grup, il: il.replace(/^istanbul$/i, 'İstanbul').replace(/^kocaeli$/i, 'Kocaeli'), ilce, kelime, adet }]);
+    // Tek mesajda birden çok satır olabilir (her satır ayrı arama; "/bul" yazmak isteğe bağlı, en fazla 8 satır).
+    const satirlar = m.text.split(/\r?\n/).map(s => s.trim().replace(/^\/bul\S*\s*/i, '')).filter(Boolean).slice(0, 8);
+    const plan = [];
+    for (const s of satirlar) {
+      const p = s.split(/\s+/);
+      if (p.length < 2) continue;
+      const adet = /^\d+$/.test(p.at(-1)) ? Math.min(20, Math.max(1, +p.pop())) : 10;
+      const il = /^(istanbul|İstanbul|kocaeli)$/i.test(p.at(-1) || '') && p.length > 2 ? p.pop() : (/izmit|gebze|darıca|körfez|gölcük|kartepe|başiskele|çayırova|derince|dilovası|karamürsel|kandıra/i.test(p.at(-1)) ? 'Kocaeli' : 'İstanbul');
+      const ilce = p.pop(), kelime = p.join(' ').replace(/_/g, ' ');
+      plan.push({ grup: sektorBul(kelime), il: il.replace(/^istanbul$/i, 'İstanbul').replace(/^kocaeli$/i, 'Kocaeli'), ilce, kelime, adet });
+    }
+    if (!plan.length) { await tg('sendMessage', { chat_id: sohbet, text: 'Kullanım: /bul kelime ilçe [il] [adet]\nör. /bul kuaför Kadıköy\nBirden çok arama için her birini ayrı satıra yaz.' }); return new Response('ok'); }
+    await tg('sendMessage', { chat_id: sohbet, text: '⏳ Aranıyor:\n' + plan.map(h => '• ' + h.kelime + ' · ' + h.ilce + ' (' + h.il + ') · ' + h.adet).join('\n') });
+    await taramaBaslat(plan);
   } else if (/^\/panel/i.test(komut)) {
     await tg('sendMessage', { chat_id: sohbet, text: '🗂 Satış paneli: ' + panelLinki() });
   } else if (/^\/bugun/i.test(komut)) {
