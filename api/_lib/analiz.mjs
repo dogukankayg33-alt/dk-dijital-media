@@ -87,6 +87,9 @@ export async function siteVerisi(url) {
       sema: /application\/ld\+json/i.test(html),
       whatsapp: /wa\.me\/|api\.whatsapp\.com|whatsapp:\/\//i.test(html),
       tel: /href=["']tel:/i.test(html),
+      // Sitede yayınlanan iletişim e-postaları (görsel adları ve servis adresleri atılır).
+      epostalar: [...new Set([...html.replace(/%40|&#64;|\[at\]/gi, '@').matchAll(/(?:mailto:)?([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,10})/g)].map(m => m[1].toLowerCase()))]
+        .filter(e => !/\.(png|jpe?g|gif|webp|svg|css|js)$/.test(e) && !/(sentry|wixpress|example|domain\.com|email\.com|yourmail|@2x|godaddy|cloudflare)/.test(e)).slice(0, 4),
       instagramlar: [...new Set([...html.matchAll(/instagram\.com\/([A-Za-z0-9_.]+)/gi)].map(m => m[1].toLowerCase()).filter(k => !/^(p|reel|reels|tv|explore|stories|accounts|direct)$/.test(k)))],
       get instagram() { const ad = alan(su).split('.')[0].replace(/[^a-z0-9]/g, ''); return this.instagramlar.find(k => k.replace(/[^a-z0-9]/g, '') === ad) || this.instagramlar[0] || ''; },
       boyut: html.length,

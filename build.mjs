@@ -141,7 +141,7 @@ fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="
 ${SAYFALAR.filter(s => s.tip !== '404').map(s => `  <url><loc>${SITE.url}${s.yol}</loc><lastmod>${bugun}</lastmod><priority>${s.tip === 'ana' ? '1.0' : s.tip === 'kvkk' ? '0.2' : '0.8'}</priority></url>`).join('\n')}
 </urlset>
 `);
-fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
+fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /panel/\nDisallow: /api/\nDisallow: /s/\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
 fs.writeFileSync(path.join(DIST, 'vercel.json'), JSON.stringify({
   cleanUrls: true, trailingSlash: true,
   headers: [

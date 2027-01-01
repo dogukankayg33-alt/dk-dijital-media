@@ -37,6 +37,19 @@
           "value": "strict-origin-when-cross-origin"
         }
       ]
+    },
+    {
+      "source": "/(panel|katalog)/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "redirects": [
@@ -71,6 +84,15 @@
     },
     "api/tg-webhook.mjs": {
       "maxDuration": 30
+    },
+    "api/crm.mjs": {
+      "maxDuration": 30
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/s/:k",
+      "destination": "/api/crm?islem=kisa&k=:k"
+    }
+  ]
 }

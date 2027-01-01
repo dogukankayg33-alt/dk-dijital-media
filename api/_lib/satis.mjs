@@ -4,44 +4,67 @@
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import Anthropic from '@anthropic-ai/sdk';
+import { mevcutlar, depoVar, liste, bugunIsleri } from './crm.mjs';
 import { SITE, siteVerisi, instagramVerisi, analizUret, siteTemizle, kullaniciTemizle, tg, icImza } from './analiz.mjs';
 
 // ---------- hedef rotası ----------
-const ILCE = {
-  'İstanbul': ['Kadıköy', 'Beşiktaş', 'Şişli', 'Üsküdar', 'Ataşehir', 'Bakırköy', 'Beylikdüzü', 'Maltepe', 'Kartal', 'Pendik', 'Ümraniye', 'Sarıyer', 'Bahçelievler', 'Başakşehir', 'Beyoğlu', 'Çekmeköy', 'Avcılar', 'Küçükçekmece', 'Esenyurt', 'Fatih'],
-  'Kocaeli': ['İzmit', 'Gebze', 'Darıca', 'Körfez', 'Gölcük', 'Kartepe', 'Başiskele', 'Çayırova', 'Derince', 'Dilovası', 'Karamürsel', 'Kandıra'],
-};
+// Sektörler: her biri kendi arama kelimeleri ve kendi kataloğuyla (kataloglar/sektor.js, /katalog/<anahtar>.pdf).
 export const GRUP = {
-  guzellik: { ad: 'Güzellik / klinik', kelime: ['kuaför', 'güzellik merkezi', 'diş kliniği', 'estetik klinik', 'tırnak salonu', 'cilt bakım merkezi', 'berber', 'diyetisyen'] },
+  guzellik: { ad: 'Güzellik / kuaför', kelime: ['kuaför', 'güzellik merkezi', 'tırnak salonu', 'cilt bakım merkezi', 'berber', 'kirpik salonu', 'lazer epilasyon', 'bayan kuaförü'] },
+  klinik: { ad: 'Klinik / sağlık', kelime: ['diş kliniği', 'diyetisyen', 'fizik tedavi merkezi', 'veteriner kliniği', 'psikolog', 'ağız ve diş sağlığı polikliniği', 'estetik klinik', 'tıp merkezi'] },
   restoran: { ad: 'Restoran / kafe', kelime: ['restoran', 'kafe', 'pastane', 'kahvaltı salonu', 'burger', 'balık restoranı', 'kebapçı', 'pizzacı'] },
-  yerel: { ad: 'Emlak / galeri / eğitim', kelime: ['emlak ofisi', 'oto galeri', 'sürücü kursu', 'dil kursu', 'anaokulu', 'etüt merkezi', 'oto kuaför', 'mobilya mağazası'] },
+  emlak: { ad: 'Emlak / inşaat', kelime: ['emlak ofisi', 'gayrimenkul danışmanı', 'inşaat firması', 'tadilat firması', 'iç mimar', 'mimarlık ofisi', 'emlak', 'dekorasyon'] },
+  oto: { ad: 'Otomotiv', kelime: ['oto galeri', 'oto kuaför', 'oto servis', 'lastikçi', 'oto ekspertiz', 'rent a car', 'oto yıkama', 'kaporta boya'] },
+  egitim: { ad: 'Eğitim / kurs', kelime: ['sürücü kursu', 'dil kursu', 'anaokulu', 'etüt merkezi', 'kreş', 'müzik kursu', 'özel okul', 'dershane'] },
+  spor: { ad: 'Spor / pilates', kelime: ['spor salonu', 'pilates stüdyosu', 'yoga stüdyosu', 'dövüş sanatları', 'dans okulu', 'yüzme kursu', 'crossfit', 'fitness'] },
+  perakende: { ad: 'Mağaza / perakende', kelime: ['mobilya mağazası', 'butik', 'çiçekçi', 'optik', 'gelinlik', 'kuyumcu', 'ev tekstili', 'züccaciye'] },
   b2b: { ad: 'Sanayi / B2B', kelime: ['makine imalat', 'plastik enjeksiyon', 'metal işleme', 'ambalaj üreticisi', 'lojistik firması', 'endüstriyel temizlik', 'CNC işleme', 'kalıp imalatı'] },
 };
-const IST_GRUP = ['guzellik', 'restoran', 'yerel'], KOC_GRUP = ['guzellik', 'b2b', 'restoran', 'yerel'];
+// Rotada olmayan aramalar (/bul avukat Pendik gibi) için: genel katalog.
+GRUP.genel = { ad: 'Diğer', kelime: [] };
+const SEKTOR_RE = { guzellik: /kuaför|güzellik|tırnak|cilt|berber|kirpik|epilasyon|makyaj|spa|masaj/, klinik: /diş|klinik|diyet|fizik|veteriner|psikolog|tıp|sağlık|doktor|hekim|poliklinik/, restoran: /restoran|kafe|cafe|pastane|kahvaltı|burger|balık|kebap|pizza|döner|lokanta|fırın|tatlı|ocakbaşı/, emlak: /emlak|gayrimenkul|inşaat|tadilat|mimar|dekorasyon|yapı/, oto: /oto|lastik|ekspertiz|rent|kaporta|araç|galeri/, egitim: /kurs|okul|kreş|etüt|dershane|eğitim|akademi/, spor: /spor|pilates|yoga|fitness|crossfit|dans|dövüş|yüzme|gym|halı saha|tenis|boks/, perakende: /mağaza|butik|çiçek|optik|gelinlik|kuyum|tekstil|züccaciye|market|giyim|ayakkabı/, b2b: /imalat|üretim|sanayi|enjeksiyon|metal|cnc|kalıp|lojistik|ambalaj|endüstri|fabrika|makine|toptan/ };
+export const sektorBul = kelime => { const k = String(kelime || '').toLocaleLowerCase('tr-TR'); return Object.keys(GRUP).find(g => GRUP[g].kelime.includes(k)) || Object.keys(SEKTOR_RE).find(g => SEKTOR_RE[g].test(k)) || 'genel'; };
+export const katalogLinki = g => `${SITE}/katalog/${GRUP[g] ? g : 'genel'}.pdf`;
+// Odak bölge (2027-01-01 kararı): önce yalnızca Pendik. Büyütmek için ODAK'a ilçe ekle
+// (ör. { il: 'İstanbul', ilce: 'Kartal', mah: [...] }); günlük aramalar listede sırayla döner.
+// Mahalle sayısını sektör sayısıyla aralarında asal tut (19 ve 9): her sektör her mahalleye düşer.
+const ODAK = [
+  { il: 'İstanbul', ilce: 'Pendik', mah: ['Kaynarca', 'Kurtköy', 'Yenişehir', 'Güzelyalı', 'Çamçeşme', 'Batı', 'Esenyalı', 'Velibaba', 'Yayalar', 'Sapanbağları', 'Dumlupınar', 'Fevzi Çakmak', 'Orhangazi', 'Şeyhli', 'Kavakpınar', 'Bahçelievler', 'Güllü Bağlar', 'Harmandere', 'Çınardere'] },
+];
+const PLAN_GRUP = Object.keys(GRUP).filter(g => GRUP[g].kelime.length);
 
-// Her hafta içi günü iki arama: biri İstanbul, biri Kocaeli (10'ar işletme). Kombinasyonlar aylarca tekrarlanmaz.
+// Her hafta içi günü iki arama (10'ar işletme), ikisi de odak bölgede; sektör, kelime ve mahalle döner.
 export function gunlukPlan(tarih = new Date()) {
   const n = Math.floor(tarih.getTime() / 864e5);
-  const sec = (grupList, il, k) => {
-    const g = grupList[(n + k) % grupList.length], kel = GRUP[g].kelime, ilce = ILCE[il];
-    const tur = Math.floor((n + k) / grupList.length);
-    return { grup: g, il, ilce: ilce[(tur * 7 + k) % ilce.length], kelime: kel[(tur * 3 + k) % kel.length] };
-  };
-  return [sec(IST_GRUP, 'İstanbul', 0), sec(KOC_GRUP, 'Kocaeli', 1)];
+  return [0, 1].map(k => {
+    const i = 2 * n + k, h = ODAK[i % ODAK.length];
+    const g = PLAN_GRUP[i % PLAN_GRUP.length], kel = GRUP[g].kelime;
+    const tur = Math.floor(i / PLAN_GRUP.length);
+    return { grup: g, il: h.il, ilce: h.ilce, mah: h.mah[i % h.mah.length], kelime: kel[tur % kel.length] };
+  });
 }
 
 // ---------- Google'da işletme bulma ----------
 const ALANLAR = 'places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.websiteUri,places.googleMapsUri,places.businessStatus,places.nationalPhoneNumber,places.primaryTypeDisplayName';
-export async function ara({ kelime, ilce, il }, env = process.env) {
+// Sonuçlar yalnızca adresi ilçede olanlarla sınırlanır (Google komşu ilçeleri de getirir).
+// Mahalle aramasında ilçe içinde 5'ten az sonuç kalırsa mahallesiz ilçe araması yapılır.
+const kucuk = s => String(s || '').toLocaleLowerCase('tr-TR');
+export async function ara({ kelime, ilce, il, mah }, env = process.env) {
   if (!env.GOOGLE_PLACES_KEY) throw new Error('GOOGLE_PLACES_KEY yok');
-  const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
-    method: 'POST', signal: AbortSignal.timeout(10000),
-    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': env.GOOGLE_PLACES_KEY, 'X-Goog-FieldMask': ALANLAR },
-    body: JSON.stringify({ textQuery: `${kelime} ${ilce} ${il}`, languageCode: 'tr', regionCode: 'TR', pageSize: 20 }),
-  });
-  const j = await r.json();
-  if (j.error) throw new Error('Places: ' + j.error.message);
-  return (j.places || []).map(p => ({
+  const sorgu = async q => {
+    const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      method: 'POST', signal: AbortSignal.timeout(10000),
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': env.GOOGLE_PLACES_KEY, 'X-Goog-FieldMask': ALANLAR },
+      body: JSON.stringify({ textQuery: q, languageCode: 'tr', regionCode: 'TR', pageSize: 20 }),
+    });
+    const j = await r.json();
+    if (j.error) throw new Error('Places: ' + j.error.message);
+    const hepsi = j.places || [], ici = hepsi.filter(p => kucuk(p.formattedAddress).includes(kucuk(ilce)));
+    return ici.length ? ici : hepsi;
+  };
+  let places = await sorgu([kelime, mah, ilce, il].filter(Boolean).join(' '));
+  if (mah && places.length < 5) places = await sorgu(`${kelime} ${ilce} ${il}`);
+  return places.map(p => ({
     id: p.id, ad: p.displayName?.text || '', adres: p.formattedAddress || '', puan: p.rating ?? null, yorum: p.userRatingCount ?? 0,
     site: p.websiteUri || '', link: p.googleMapsUri || '', tel: p.nationalPhoneNumber || '', durum: p.businessStatus || '', tur: p.primaryTypeDisplayName?.text || '',
   }));
@@ -136,13 +159,15 @@ export function degerlendir({ aday, ig, site, bolge, grup, kullanici }) {
 // ---------- Claude: kişisel mesaj + satış notları ----------
 const SEMA = {
   type: 'object', additionalProperties: false,
-  required: ['ilk_mesaj', 'ikinci_mesaj', 'telefon_acilisi', 'itirazlar', 'satis_acisi'],
+  required: ['ilk_mesaj', 'ikinci_mesaj', 'telefon_acilisi', 'itirazlar', 'satis_acisi', 'eposta_konu', 'eposta_metni'],
   properties: {
     ilk_mesaj: { type: 'string', description: 'WhatsApp ilk mesajı, en fazla 480 karakter.' },
     ikinci_mesaj: { type: 'string', description: 'Olumlu cevap gelirse gönderilecek mesaj; {SUNUM} yer tutucusunu içerir. En fazla 400 karakter.' },
     telefon_acilisi: { type: 'string', description: 'Telefonda ilk 15 saniyede söylenecek açılış, 2 cümle.' },
     itirazlar: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['itiraz', 'cevap'], properties: { itiraz: { type: 'string' }, cevap: { type: 'string' } } }, description: 'Bu işletmeden en olası 2 itiraz ve kısa cevapları.' },
     satis_acisi: { type: 'string', description: 'Bu işletmeye neyi, neden önce satmalı: tek cümle, DK ekibine iç not.' },
+    eposta_konu: { type: 'string', description: 'E-posta konu satırı, en fazla 70 karakter, işletme adını içerir, tıklama tuzağı değil.' },
+    eposta_metni: { type: 'string', description: 'Aynı ilk temasın e-posta hâli: hitap, tek gözlem, izin sorusu, çıkış satırı, imza. En fazla 900 karakter; {SUNUM} içermez.' },
   },
 };
 const SISTEM = `DK Dijital Media'nın (İstanbul ve Kocaeli'de sosyal medya, Reels, web sitesi, Google görünürlüğü ve mesaj otomasyonu yapan ajans) satış uzmanısın. Kurucu Doğukan adına yerel işletmelere ilk kez yazılacak WhatsApp mesajlarını ve satış notlarını hazırlıyorsun.
@@ -153,6 +178,8 @@ const SISTEM = `DK Dijital Media'nın (İstanbul ve Kocaeli'de sosyal medya, Ree
 - Son satır aynen: İstemezseniz "hayır" yazmanız yeterli, bir daha yazmam.
 - İmza: Doğukan · DK Dijital Media
 - "siz" dili, sade Türkçe, emoji en fazla 1. Rakip işletme adı verme. Yapay zekâdan, otomasyonla yazıldığından ya da verinin nasıl toplandığından söz etme.
+E-posta: ilk mesajla aynı kurallar, biraz daha resmî; imza: Doğukan · DK Dijital Media · dkdijitalmedia.com · 0552 409 75 29. Son satırda "Bu e-postayı istemiyorsanız yanıtlayıp 'hayır' yazmanız yeterli." yaz.
+Sağlık sektöründe (klinik, diş, diyetisyen, veteriner, psikolog) tedavi sonucu, hasta yorumu ya da "en iyi" iddiası kullanma; yalnızca görünürlük ve iletişim kolaylığından söz et.
 İkinci mesaj: teşekkür et, {SUNUM} bağlantısını ver, 15 dakikalık görüşme için iki seçenekli bir saat sor.
 Telefon açılışı ve itirazlar: kısa, saygılı, baskısız. Satış açısı: hangi hizmetle kapı açılır (küçük ve hızlı sonuç veren ilk iş), sonra ne büyütülür.`;
 
@@ -163,6 +190,8 @@ export async function satisMetni({ aday, deger, bolge, ig, site, grup, kelime, i
     telefon_acilisi: `Merhaba, ben Doğukan, DK Dijital Media'dan. ${ilce}'de ${kelime} aramasında işletmenize baktım, size özel kısa bir inceleme hazırladım; iki dakikanız var mı?`,
     itirazlar: [{ itiraz: 'Bütçemiz yok', cevap: 'İlk adım ücretsiz inceleme; uygulamayı kendiniz de yapabilirsiniz.' }, { itiraz: 'Zaten biri bakıyor', cevap: 'Harika; inceleme ikinci bir göz olarak işinize yarar, karşılaştırırsınız.' }],
     satis_acisi: deger.paket[0] ? `${deger.paket[0].ad} ile kapıyı aç.` : 'Ücretsiz incelemeyle başla.',
+    eposta_konu: `${aday.ad} için kısa bir Google görünürlük incelemesi`,
+    eposta_metni: `Merhaba,\n\nBen Doğukan, DK Dijital Media. ${ilce} bölgesinde "${kelime}" aramasında ${aday.ad} işletmesine baktım ve müşteri kaybettirebilecek küçük bir nokta gördüm: ${deger.nedenler[0] || 'Google görünümü'}.\n\nİşletmenize özel hazırladığım 1 sayfalık kısa incelemeyi göndermemi ister misiniz?\n\nİyi çalışmalar,\nDoğukan · DK Dijital Media · dkdijitalmedia.com · 0552 409 75 29\n\nBu e-postayı istemiyorsanız yanıtlayıp "hayır" yazmanız yeterli.`,
   };
   if (!env.ANTHROPIC_API_KEY) return yedek;
   const m = ig && !ig.hata ? ig.media?.data || [] : [];
@@ -200,7 +229,8 @@ export function sunumCoz(d, s, env = process.env) {
 }
 
 // ---------- tek adayı baştan sona işle ----------
-export async function adayIsle({ aday, bolge, grup, kelime, ilce, il }, env = process.env) {
+export async function adayIsle({ aday, bolge, grup, kelime, ilce, il, mah }, env = process.env) {
+  if (!GRUP[grup]) grup = sektorBul(kelime);
   const siteUrl = !aday.site || sosyalMi(aday.site) ? '' : siteTemizle(aday.site);
   const site = siteUrl ? await siteVerisi(siteUrl) : null;
   let kullanici = igAdi(aday.site) || (site && !site.hata ? site.instagram : '');
@@ -219,21 +249,32 @@ export async function adayIsle({ aday, bolge, grup, kelime, ilce, il }, env = pr
     bolumler: rapor.bolumler, eksik: rapor.eksik, guclu: rapor.guclu,
     paket: deger.paket.map(x => ({ ad: x.ad, neden: x.neden, k: x.k })),
   }, env);
-  return { aday, deger, metin, sunum, kullanici, siteUrl };
+  const eposta = site && !site.hata ? site.epostalar || [] : [];
+  return { aday, deger, metin, sunum, kullanici, siteUrl, eposta, grup, kelime, ilce, il, mah, sektorAd: GRUP[grup]?.ad || '', katalog: katalogLinki(grup) };
 }
 
 // ---------- Telegram kartı ----------
 const tl = n => n == null ? 'teklif' : n.toLocaleString('tr-TR') + ' TL';
 const kes = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const k = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-export async function kartGonder({ aday, deger, metin, sunum, kullanici, siteUrl }, env = process.env) {
+export const kisaLink = kod => `${SITE}/s/${kod}`;
+export const panelLinki = id => `${SITE}/panel/${id ? '#a=' + encodeURIComponent(id) : ''}`;
+// Durum düğmeleri: kayıt kimliği callback_data'da (en fazla 64 bayt), yoksa eski biçim.
+export const durumDugmeleri = (id, d = '') => {
+  const c = x => 'st:' + x + (id && ('st:' + x + ':' + id).length <= 64 ? ':' + id : '');
+  if (d === 'gonderildi') return [[{ text: '✅ Gönderildi', callback_data: c('r') }, { text: '🔥 Cevap verdi', callback_data: c('c') }, { text: '🚫 Hayır dedi', callback_data: c('h') }]];
+  if (d) return [[{ text: d, callback_data: c('r') }]];
+  return [[{ text: '✅ Gönderdim', callback_data: c('g') }, { text: '🔥 Cevap verdi', callback_data: c('c') }, { text: '🚫 Geç', callback_data: c('x') }]];
+};
+export async function kartGonder({ aday, deger, metin, sunum, kullanici, siteUrl, eposta = [], katalog, sektorAd, mah }, env = process.env, kayit = null) {
   const t = telefon(aday.tel);
-  const ikinci = metin.ikinci_mesaj.replace('{SUNUM}', sunum);
+  const sunumL = kayit?.kod ? kisaLink(kayit.kod) : sunum;
+  const ikinci = metin.ikinci_mesaj.replace('{SUNUM}', sunumL);
   const satirlar = [
     `<b>${deger.etiket} · ${deger.puan}/100 · ${k(aday.ad)}</b>`,
-    `${k(aday.tur || '')} · ${k(aday.adres.split(',').slice(-3, -1).join(',').trim())}`,
+    `${k(sektorAd || aday.tur || '')}${aday.tur && sektorAd ? ' · ' + k(aday.tur) : ''} · ${k(mah ? mah + ', ' : '')}${k(aday.adres.split(',').slice(-3, -1).join(',').trim())}`,
     `★ ${aday.puan ?? '–'} (${aday.yorum} yorum) · aramada ${aday.sira}. · ${t.cep ? '📱 cep' : '☎️ sabit hat'}`,
-    `${siteUrl ? '🌐 ' + k(siteUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) : '🌐 site yok'}${kullanici ? ' · 📸 @' + k(kullanici) : ''}`,
+    `${siteUrl ? '🌐 ' + k(siteUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) : '🌐 site yok'}${kullanici ? ' · 📸 @' + k(kullanici) : ''}${eposta[0] ? ' · ✉️ ' + k(eposta[0]) : ''}`,
     '',
     '<b>Fırsatlar:</b> ' + k(deger.nedenler.slice(0, 4).join(' · ')),
     '<b>Önerilecek:</b>',
@@ -252,32 +293,39 @@ export async function kartGonder({ aday, deger, metin, sunum, kullanici, siteUrl
   const wa = t.wa ? `https://wa.me/${t.wa}?text=${encodeURIComponent(metin.ilk_mesaj)}` : '';
   const dugme = (yaz) => [
     [wa ? { text: '💬 WhatsApp’ta aç (mesaj hazır)', url: yaz ? wa : `https://wa.me/${t.wa}` } : { text: '☎️ Ara: ' + aday.tel, url: `https://www.dkdijitalmedia.com/api/ara/?t=${encodeURIComponent(t.tel)}` }],
-    [{ text: '📊 Sunum', url: sunum }, { text: '📍 Haritada', url: aday.link || 'https://maps.google.com' }],
-    [{ text: '✅ Gönderdim', callback_data: 'st:g' }, { text: '🔥 Cevap verdi', callback_data: 'st:c' }, { text: '🚫 Geç', callback_data: 'st:x' }],
+    [{ text: '📊 Sunum', url: sunum }, { text: '📘 Katalog', url: katalog || katalogLinki('genel') }, { text: '📍 Harita', url: aday.link || 'https://maps.google.com' }],
+    ...(kayit ? [[{ text: '🗂 Panelde aç (not, takip, anlaşma)', url: panelLinki(kayit.id) }]] : []),
+    ...durumDugmeleri(kayit?.id),
   ];
   const govde = { chat_id: env.TG_CHAT_ID, parse_mode: 'HTML', disable_web_page_preview: true, text: kes(satirlar.join('\n'), 4000) };
   let r = await tg('sendMessage', { ...govde, reply_markup: { inline_keyboard: dugme(true) } }, env);
   if (!r?.ok) r = await tg('sendMessage', { ...govde, reply_markup: { inline_keyboard: dugme(false) } }, env);
   if (!r?.ok) console.error('kartGonder', r?.description);
-  return r?.ok;
+  return r?.ok ? { c: r.result.chat.id, m: r.result.message_id } : null;
 }
 
 // ---------- günlük tarama ----------
 export async function taramaBaslat(plan, env = process.env) {
-  const ozet = [];
+  const ozet = [], goruldu = new Set();
   for (const h of plan) {
     try {
       const yerler = await ara(h, env);
+      // Daha önce kart gönderilmiş (CRM'de olan) işletme bir daha gelmez.
+      try { (await mevcutlar(yerler.map(p => p.id), env)).forEach(id => goruldu.add(id)); } catch (e) { console.error('mevcutlar', e.message); }
       const bolge = bolgeOzeti(yerler);
-      const adaylar = adaySec(yerler, h.adet || 10);
-      ozet.push(`• ${h.kelime} · ${h.ilce} (${h.il}): ${adaylar.length} işletme`);
+      // Aynı gün iki aramada çıkan işletmeye tek kart gider.
+      const adaylar = adaySec(yerler, h.adet || 10, goruldu);
+      adaylar.forEach(a => goruldu.add(a.id));
+      ozet.push(`• ${h.kelime} · ${h.mah ? h.mah + ', ' : ''}${h.ilce} (${h.il}): ${adaylar.length} işletme`);
       // Her aday ayrı fonksiyon çağrısında işlenir (her biri ~15-30 sn).
       await Promise.all(adaylar.map(aday => {
-        const govde = JSON.stringify({ aday, bolge, grup: h.grup, kelime: h.kelime, ilce: h.ilce, il: h.il });
+        const govde = JSON.stringify({ aday, bolge, grup: h.grup, kelime: h.kelime, ilce: h.ilce, il: h.il, mah: h.mah || '' });
         return fetch(`${SITE}/api/aday/`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-dk-imza': icImza(govde, env) }, body: govde, signal: AbortSignal.timeout(2500) }).catch(() => {});
       }));
     } catch (e) { ozet.push(`• ${h.kelime} · ${h.ilce}: ⚠️ ${e.message}`); }
   }
-  await tg('sendMessage', { chat_id: env.TG_CHAT_ID, text: `☀️ Bugünün satış listesi hazırlanıyor\n${ozet.join('\n')}\n\nKartlar 1-2 dakika içinde gelir. 🔥 olanlardan başla; mesajı WhatsApp'ta kendin gönder, sonra "✅ Gönderdim"e bas.` }, env);
+  let isler = '';
+  try { if (depoVar(env)) { const b = bugunIsleri(await liste(env)); if (b.takip.length || b.gorusme.length || b.gorev.length) isler = `\n\n📌 Bugün: ${b.gorev.length} iş, ${b.takip.length} takip, ${b.gorusme.length} görüşme → /bugun`; } } catch { }
+  await tg('sendMessage', { chat_id: env.TG_CHAT_ID, text: `☀️ Bugünün satış listesi hazırlanıyor\n${ozet.join('\n')}\n\nKartlar 1-2 dakika içinde gelir. 🔥 olanlardan başla; mesajı WhatsApp'ta kendin gönder, sonra "✅ Gönderdim"e bas.${isler}\n\n🗂 Panel: ${panelLinki()}` }, env);
   return ozet;
 }
